@@ -587,10 +587,13 @@
 
   // Per-event activation: a touch/pen tap (or a keyboard Enter/Space "click", detail 0) opens; a mouse click selects and a
   // mouse double-click opens. Decided per event, so a hybrid laptop with a touch screen behaves right for each input.
+  // The input is read from the press that began the click (pointerdown / touchstart), not from the click itself:
+  // iPhone Safari labels the click after a finger tap pointerType "mouse", which made taps only select.
   let lastPointer = "mouse";
   addEventListener("pointerdown", (e) => { lastPointer = e.pointerType || "mouse"; }, true);
-  const activates = (e) => e.detail === 0 || (e.pointerType || lastPointer) !== "mouse";
-  const mouseDbl = (e) => (e.pointerType || lastPointer) === "mouse";
+  addEventListener("touchstart", () => { lastPointer = "touch"; }, { capture: true, passive: true });
+  const activates = (e) => e.detail === 0 || lastPointer !== "mouse";
+  const mouseDbl = () => lastPointer === "mouse";
 
   // The user folder (C:\Users\<name>): four standard subfolders. Paths are "" (the folder itself) or a subfolder name.
   const FOLDERS = {
