@@ -1,0 +1,17 @@
+Cursors: "windows 7 (vista) full pack" cursor set by bak
+http://www.rw-designer.com/cursor-set/windows-7-vista-full-pack
+License: released to the public domain.
+
+The PNGs here are decoded from the set's .cur files (busy.png is frame 1 of the
+18-frame busy .ani). Hotspots used in styles.css are the ones stored in each file:
+  arrow.png  0,0   (normal)        link.png  5,0   (link)
+  text.png  15,16  (text select)   move.png 15,15  (move)
+  busy.png  16,16  (busy)
+  working.png 0,8 (working in background: working/01-18.png are the 18 frames of
+                 the supplied "Vista (Working).ani", decoded unchanged from its
+                 32x32 32-bit-alpha icons; working.png is the same frames as a
+                 576x32 strip. 2 jiffies/frame, no seq chunk = 0.6 s loop; used on
+                 the boot screen)
+  busy-strip.png (the 18 frames of the supplied "Vista (Busy).ani", 32x32 each,
+                 hotspot 16,16, 2 jiffies/frame = 0.6 s; the ring beside
+                 "Welcome". Its frame 1 is pixel-identical to busy.png)
