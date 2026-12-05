@@ -1369,7 +1369,6 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
 }
 #off p { margin: 0 0 10px; }
 #off small { font-size: 12px; color: #7f8b98; }
-#off { transition: opacity .5s ease; }
 
 /* ═══════════════ Power on (first visit) ═══════════════ */
 /* A black screen with one glass power button. Browsers only let a page make sound after a press, so this press is
@@ -1377,12 +1376,21 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
 #poweron {
   position: fixed; inset: 0; z-index: 10003;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(30px, 6vh, 48px);
-  background: radial-gradient(55% 45% at 50% 47%, #071a2c 0%, #02070d 55%, #000 100%);
+  background: #000;
   color: #8fa6bb; font: 300 15px/1.2 var(--ui);
   cursor: var(--cur-arrow);
+}
+#poweron::before {             /* the faint blue light around the button */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(55% 45% at 50% 47%, #071a2c 0%, #02070d 55%, #000 100%);
   transition: opacity .5s ease;
 }
-#poweron.leaving, #off.leaving { opacity: 0; pointer-events: none; }
+#poweron > * { position: relative; transition: opacity .5s ease; }
+#off > * { transition: opacity .5s ease; }
+/* Leaving, only the contents fade: the screen itself stays black into the black boot screen (fading the whole
+   screen showed the page's blue background for a moment in between). */
+#poweron.leaving, #off.leaving { pointer-events: none; }
+#poweron.leaving::before, #poweron.leaving > *, #off.leaving > * { opacity: 0; }
 
 /* The caption: the desktop's rounded Frutiger Aero lettering (as the now-playing title) — glossy white fading to
    aqua, with a soft cyan glow that breathes with the button. */
@@ -1391,7 +1399,7 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
   background: linear-gradient(180deg, #fff 0%, #fff 46%, #d9f7ff 56%, #8fdcff 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 1px 1.5px rgba(0,40,80,.8)) drop-shadow(0 0 10px rgba(110,215,255,.6));
-  animation: fadein 1.2s .3s ease both, cap-glow 3.2s ease-in-out 1.5s infinite;
+  animation: fadein 1.2s .3s ease backwards, cap-glow 3.2s ease-in-out 1.5s infinite;
 }
 @keyframes cap-glow { 50% { filter: drop-shadow(0 1px 1.5px rgba(0,40,80,.8)) drop-shadow(0 0 16px rgba(130,225,255,.9)); } }
 
@@ -1399,7 +1407,8 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
    bright edge (like the soap bubbles on the desktop, with the same slowly swirling rainbow rim), a big glossy
    highlight across the top, light pooling in the bottom, a white power symbol glowing inside, and a soft halo that
    breathes. A few tiny bubbles drift up around it. Pressing makes it glow brighter and flashes the halo. */
-.ap-wrap { --ap: clamp(104px, 16vmin, 144px); position: relative; display: grid; place-items: center; animation: fadein .9s ease both; }
+.ap-wrap { --ap: clamp(104px, 16vmin, 144px); position: relative; display: grid; place-items: center; }
+#poweron .ap-wrap { animation: fadein .9s ease; }
 .ap-wrap.ap-sm { --ap: 76px; }
 .ap-halo {
   position: absolute; left: 50%; top: 50%; translate: -50% -50%;
