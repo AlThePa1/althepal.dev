@@ -1369,15 +1369,111 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
 }
 #off p { margin: 0 0 10px; }
 #off small { font-size: 12px; color: #7f8b98; }
-.power-orb {
-  width: 60px; height: 60px; border-radius: 50%; padding: 0; cursor: var(--cur-link);
-  border: 1px solid #000;
-  background: radial-gradient(circle at 50% 70%, #5fe0ff, #1a7fd0 35%, #0b2a55 70%, #050d1c);
-  box-shadow: inset 0 0 0 2px rgba(255,255,255,.25), 0 0 20px rgba(60,180,255,.4);
-  display: grid; place-items: center;
+#off { transition: opacity .5s ease; }
+
+/* ═══════════════ Power on (first visit) ═══════════════ */
+/* A black screen with one glass power button. Browsers only let a page make sound after a press, so this press is
+   what lets the startup recording play over the boot orb. */
+#poweron {
+  position: fixed; inset: 0; z-index: 10003;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(30px, 6vh, 48px);
+  background: radial-gradient(55% 45% at 50% 47%, #071a2c 0%, #02070d 55%, #000 100%);
+  color: #8fa6bb; font: 300 15px/1.2 var(--ui);
+  cursor: var(--cur-arrow);
+  transition: opacity .5s ease;
 }
-.power-orb:hover { box-shadow: inset 0 0 0 2px rgba(255,255,255,.4), 0 0 26px rgba(90,210,255,.9); }
-.power-orb .ico { width: 26px; height: 26px; }
+#poweron.leaving, #off.leaving { opacity: 0; pointer-events: none; }
+
+/* The caption: the desktop's rounded Frutiger Aero lettering (as the now-playing title) — glossy white fading to
+   aqua, with a soft cyan glow that breathes with the button. */
+.poweron-cap {
+  margin: 0; font: 700 clamp(20px, 3.2vmin, 26px)/1.2 "Typo Round", var(--ui); letter-spacing: .03em;
+  background: linear-gradient(180deg, #fff 0%, #fff 46%, #d9f7ff 56%, #8fdcff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 1.5px rgba(0,40,80,.8)) drop-shadow(0 0 10px rgba(110,215,255,.6));
+  animation: fadein 1.2s .3s ease both, cap-glow 3.2s ease-in-out 1.5s infinite;
+}
+@keyframes cap-glow { 50% { filter: drop-shadow(0 1px 1.5px rgba(0,40,80,.8)) drop-shadow(0 0 16px rgba(130,225,255,.9)); } }
+
+/* The button: a bubbly glass sphere, no bezel — clear aqua glass, darker in the middle and brighter toward the thin
+   bright edge (like the soap bubbles on the desktop, with the same slowly swirling rainbow rim), a big glossy
+   highlight across the top, light pooling in the bottom, a white power symbol glowing inside, and a soft halo that
+   breathes. A few tiny bubbles drift up around it. Pressing makes it glow brighter and flashes the halo. */
+.ap-wrap { --ap: clamp(104px, 16vmin, 144px); position: relative; display: grid; place-items: center; animation: fadein .9s ease both; }
+.ap-wrap.ap-sm { --ap: 76px; }
+.ap-halo {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: calc(var(--ap) * 2.1); height: calc(var(--ap) * 2.1); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(60,190,255,.4), rgba(60,190,255,.12) 55%, rgba(60,190,255,0));
+  animation: ap-breathe 3.2s ease-in-out infinite;
+}
+@keyframes ap-breathe { 0%, 100% { opacity: .5; scale: .92; } 50% { opacity: 1; scale: 1.04; } }
+.aero-power {
+  position: relative; width: var(--ap); height: var(--ap); padding: 0;
+  border: 0; border-radius: 50%; cursor: var(--cur-link);
+  background:
+    radial-gradient(75% 55% at 50% 100%, rgba(150,255,250,.85), rgba(60,205,255,.45) 45%, rgba(60,205,255,0) 80%),
+    radial-gradient(closest-side, rgba(25,110,200,.5) 0%, rgba(15,80,170,.62) 55%, rgba(70,175,240,.72) 86%, rgba(185,240,255,.92) 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(215,248,255,.9), inset 0 0 calc(var(--ap) * .1) rgba(150,230,255,.55),
+    0 0 0 1px rgba(0,30,60,.35), 0 0 calc(var(--ap) * .28) rgba(70,195,255,.45), 0 calc(var(--ap) * .08) calc(var(--ap) * .2) rgba(0,0,0,.55);
+  transition: transform .12s ease, filter .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.aero-power:focus { outline: none; }
+.aero-power:focus-visible { outline: 2px solid rgba(150,220,255,.8); outline-offset: 8px; }
+.ap-dome { position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; }
+.ap-dome::before {             /* the swirling rainbow rim of a soap film */
+  content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: .75; pointer-events: none;
+  background: conic-gradient(from 20deg, rgba(110,185,255,.8), rgba(120,255,215,.65), rgba(255,248,165,.55),
+    rgba(255,150,215,.65), rgba(150,135,255,.65), rgba(110,185,255,.8));
+  -webkit-mask: radial-gradient(closest-side, transparent 82%, rgba(0,0,0,.35) 90%, #000 97%, transparent 100%);
+          mask: radial-gradient(closest-side, transparent 82%, rgba(0,0,0,.35) 90%, #000 97%, transparent 100%);
+  animation: bubble-swirl 16s linear infinite;
+}
+.ap-dome::after {              /* the glossy highlight over the top, a bright glint, a small echo lower right */
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background:
+    radial-gradient(60% 34% at 50% 22%, rgba(255,255,255,.88), rgba(255,255,255,.3) 60%, rgba(255,255,255,0) 100%),
+    radial-gradient(circle at 27% 30%, rgba(255,255,255,.95) 0 3%, rgba(255,255,255,0) 7%),
+    radial-gradient(circle at 74% 76%, rgba(255,255,255,.55) 0 2.5%, rgba(255,255,255,0) 6%);
+}
+.ap-sym {
+  position: relative; display: block; width: calc(var(--ap) * .42); height: calc(var(--ap) * .42); overflow: visible;
+  translate: 0 4%;
+  filter: drop-shadow(0 0 5px rgba(160,240,255,.95)) drop-shadow(0 1px 1.5px rgba(0,40,90,.7));
+  transition: filter .2s ease;
+}
+.aero-power:hover { filter: brightness(1.12) saturate(1.1); }
+.aero-power:active, .ap-wrap.pressed .aero-power { transform: scale(.95); filter: brightness(1.35) saturate(1.15); }
+.ap-wrap.pressed .ap-sym { filter: drop-shadow(0 0 6px #fff) drop-shadow(0 0 16px rgba(150,240,255,.95)); }
+.ap-wrap.pressed .ap-halo { animation: ap-flash .7s ease-out forwards; }
+@keyframes ap-flash { 0% { opacity: 1; scale: 1; } 30% { opacity: 1; scale: 1.2; } 100% { opacity: 0; scale: 1.35; } }
+/* tiny bubbles rising past it */
+.ap-fizz {
+  position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border-radius: 50%; pointer-events: none; opacity: 0;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 9%, rgba(255,255,255,0) 22%),
+    radial-gradient(closest-side, rgba(150,225,255,0) 62%, rgba(170,235,255,.35) 86%, rgba(230,250,255,.85) 100%);
+  animation: ap-fizz var(--d) ease-in-out var(--w) infinite;
+}
+.ap-fizz:nth-of-type(1) { --s: 14px; --x: calc(var(--ap) * -.78); --d: 6.5s; --w: .4s; }
+.ap-fizz:nth-of-type(2) { --s: 9px;  --x: calc(var(--ap) * .82);  --d: 5.5s; --w: 2.2s; }
+.ap-fizz:nth-of-type(3) { --s: 20px; --x: calc(var(--ap) * .62);  --d: 7.5s; --w: 4s; }
+.ap-fizz:nth-of-type(4) { --s: 7px;  --x: calc(var(--ap) * -.58); --d: 5s;   --w: 5.4s; }
+@keyframes ap-fizz {
+  0%   { opacity: 0; transform: translate(var(--x), calc(var(--ap) * .55)); }
+  15%  { opacity: .9; }
+  50%  { transform: translate(calc(var(--x) * 1.08), calc(var(--ap) * -.15)); }
+  80%  { opacity: .7; }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--ap) * -.9)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ap-halo, .ap-wrap.pressed .ap-halo { animation: none; opacity: .75; }
+  .ap-dome::before, .poweron-cap { animation: none; }
+  .ap-fizz { display: none; }
+}
 
 /* ═══════════════ Mobile ═══════════════ */
 @media (max-width: 700px) {

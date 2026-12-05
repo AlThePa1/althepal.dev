@@ -460,6 +460,20 @@
   const openExternal = (url) => { if (safeUrl(url)) window.open(url, "_blank", "noopener,noreferrer"); };
   const fileName = (src) => String(src).split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
 
+  // Half a second of silence as an 8 kHz, 8-bit mono WAV, made once. Playing it inside a press "unlocks" an audio
+  // element on Safari/iOS (which then lets it play real sound later, outside the press) without anything audible.
+  let silence = "";
+  function silentClip() {
+    if (silence) return silence;
+    const n = 4000, v = new DataView(new ArrayBuffer(44 + n));
+    const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    str(0, "RIFF"); v.setUint32(4, 36 + n, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+    v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, "data"); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return (silence = URL.createObjectURL(new Blob([v.buffer], { type: "audio/wav" })));
+  }
+
   /* ═════════ Player: the one music engine behind both the desktop transport pill and the Media Player window ═════════ */
   // Either surface calls play/pause/stop/prev/next here and repaints from onChange, so the two always agree, and music
   // keeps playing (under the pill's control) after the window is closed.
@@ -537,18 +551,6 @@
       emit();
     }
     audio.onended = () => { if (loaded === idx && status === "playing") go(idx + 1); };   // not the unlock's silence
-    // Half a second of silence as an 8 kHz, 8-bit mono WAV, made once.
-    let silence = "";
-    function silentClip() {
-      if (silence) return silence;
-      const n = 4000, v = new DataView(new ArrayBuffer(44 + n));
-      const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
-      str(0, "RIFF"); v.setUint32(4, 36 + n, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true);
-      v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
-      v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, "data"); v.setUint32(40, n, true);
-      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
-      return (silence = URL.createObjectURL(new Blob([v.buffer], { type: "audio/wav" })));
-    }
     audio.onerror = () => { if (status === "playing" && loaded === idx && tracks[idx].src) fail(); };
     const api = {
       tracks,
@@ -1812,7 +1814,7 @@
   addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus(); });
 
   /* ═════════ Boot → logon → desktop ═════════ */
-  const bootEl = $("#bootscreen"), logonEl = $("#logon"), desktopEl = $("#desktop"), offEl = $("#off");
+  const bootEl = $("#bootscreen"), logonEl = $("#logon"), desktopEl = $("#desktop"), offEl = $("#off"), powerOnEl = $("#poweron");
   const tile = $("#user-tile"), logonGo = $("#logon-go"), logonPass = $("#logon-pass");
   // The password box is optional and never checked: its value is not read, sent, logged or stored — only wiped.
   const clearPass = () => { logonPass.value = ""; };
@@ -1872,10 +1874,12 @@
   function stopBootAudio() {
     if (bootAudio) { bootAudio.pause(); bootAudio.removeAttribute("src"); bootAudio = null; }
   }
-  function showBoot(then) {
+  // `primed`: an audio element already unlocked inside the power-button press (see pressPower), so Safari/iOS let
+  // it play the startup recording a few seconds later; without one, a plain element is tried.
+  function showBoot(then, primed = null) {
     const run = ++bootRun;
     stopBootAudio();
-    offEl.hidden = desktopEl.hidden = logonEl.hidden = true;
+    offEl.hidden = desktopEl.hidden = logonEl.hidden = powerOnEl.hidden = true;
     bootEl.hidden = false;
     bootEl.classList.remove("leaving", "loading");
     delete bootEl.dataset.pointer;
@@ -1919,8 +1923,9 @@
 
     const silent = Sound.state.muted || Sound.level() === 0;
     // Created now so it buffers while the bar runs; nothing plays until phase 2.
-    const audio = silent ? null : (bootAudio = new Audio(STARTUP.src));
-    if (audio) { audio.preload = "auto"; audio.load(); }
+    const audio = silent ? null : (bootAudio = primed || new Audio());
+    if (audio) { audio.preload = "auto"; audio.src = STARTUP.src; audio.load(); }
+    else if (primed) primed.pause();
     // After a couple of passes the bar + caption clear → black → pointer → pointer + ring → pointer gone and
     // phase 2 (orb + sound) starts. Each step is its own timer, guarded so a restart mid-way cancels the rest.
     const loaderMs = reduceMotion ? 1500 : LOADER.pass * LOADER.passes * 1000;
@@ -2065,10 +2070,35 @@
     logOn();
   });
   $("#logon-power").addEventListener("click", shutDown);
-  $("#power-on").addEventListener("click", () => showBoot(showLogon));
+  // A power button press (first visit, or "Turn back on"): everything that may only start inside a press happens now:
+  // the system sounds' audio context, the music player, and a fresh element for the startup recording, each
+  // playing a moment of silence. Then the button lights up, its screen fades, and the boot runs with sound.
+  function pressPower(screen) {
+    if (screen.classList.contains("leaving")) return;
+    Sound.ensure();
+    Player.unlock();
+    const primed = Sound.state.muted || Sound.level() === 0 ? null : new Audio(silentClip());
+    primed?.play().catch(() => {});
+    $(".ap-wrap", screen)?.classList.add("pressed");
+    setTimeout(() => screen.classList.add("leaving"), reduceMotion ? 0 : 320);
+    setTimeout(() => {
+      screen.classList.remove("leaving");
+      $(".ap-wrap", screen)?.classList.remove("pressed");
+      showBoot(showLogon, primed);
+    }, reduceMotion ? 200 : 850);
+  }
+  $("#power-on").addEventListener("click", () => pressPower(offEl));
+  $("#poweron-btn").addEventListener("click", () => pressPower(powerOnEl));
+  function showPowerOn() { powerOnEl.hidden = false; }
+  // Enter or Space presses it at once, without parking a focus ring on the bubble first.
+  addEventListener("keydown", (e) => {
+    if (powerOnEl.hidden || (e.key !== "Enter" && e.key !== " ") || e.target.closest?.("button")) return;
+    e.preventDefault();
+    pressPower(powerOnEl);
+  });
 
   /* ═════════ Go ═════════ */
   applyPrefs();
   if (store.sget("aero-session")) enterDesktop(true);     // returning in the same session → straight to the desktop
-  else showBoot(showLogon);
+  else showPowerOn();                                     // a fresh visit: the power button, then the boot
 })();

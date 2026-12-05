@@ -137,6 +137,16 @@
   </defs>
 </svg>
 
+<!-- ───────── Power on (first visit): one press gives the browser the gesture it needs to play the startup sound ───────── -->
+<div id="poweron" hidden>
+  <div class="ap-wrap">
+    <i class="ap-halo" aria-hidden="true"></i>
+    <span class="ap-fizz"></span><span class="ap-fizz"></span><span class="ap-fizz"></span><span class="ap-fizz"></span>
+    <button class="aero-power" id="poweron-btn" aria-label="Power on"><span class="ap-dome"><svg class="ap-sym" viewBox="0 0 48 48" aria-hidden="true"><use href="#i-power"/></svg></span></button>
+  </div>
+  <p class="poweron-cap">Press to start</p>
+</div>
+
 <!-- ───────── Boot (first visit): silent progress bar → black → pointer → pointer + working ring → black, glass orb + light rays, synced to assets/audio/startup.mp3 ───────── -->
 <div id="bootscreen" hidden>
   <div class="boot-loader" aria-hidden="true">
@@ -338,7 +348,10 @@
 <!-- ───────── Powered off ───────── -->
 <div id="off" hidden>
   <p>It's now safe to close this tab.</p>
-  <button class="power-orb" id="power-on" aria-label="Turn back on"><svg class="ico"><use href="#i-power"/></svg></button>
+  <div class="ap-wrap ap-sm">
+    <i class="ap-halo" aria-hidden="true"></i>
+    <button class="aero-power" id="power-on" aria-label="Turn back on"><span class="ap-dome"><svg class="ap-sym" viewBox="0 0 48 48" aria-hidden="true"><use href="#i-power"/></svg></span></button>
+  </div>
   <small>Turn back on</small>
 </div>
 
