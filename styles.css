@@ -340,7 +340,7 @@ html { cursor: var(--cur-arrow); }
 /* the hint under the field, as on a Vista logon: small plain white Segoe UI centred under the box (not the arrow) */
 .logon-hint {
   margin: calc(6 * var(--lu)) 0 0; max-width: calc(224 * var(--lu));
-  font: 400 calc(12 * var(--lu))/calc(16 * var(--lu)) var(--ui); color: #fff;
+  font: 400 calc(11 * var(--lu))/calc(15 * var(--lu)) var(--ui); color: #fff;
   text-shadow: 0 1px 3px rgba(0,30,60,.6);
 }
 #logon:not([data-state="pick"]) .logon-hint { display: none; }
@@ -1524,7 +1524,7 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
 /* Touch: ≥16px text stops iOS zooming on focus; a slightly taller field is easier to tap. */
 @media (pointer: coarse) {
   .logon-pass { height: 30px; font-size: 16px; }
-  .logon-hint { font-size: 13px; line-height: 17px; }
+  .logon-hint { font-size: 12px; line-height: 16px; }
   .vx-search, #sm-search, .np-text, .term-line input { font-size: 16px; }
   .term { font-size: 15px; }
 }
