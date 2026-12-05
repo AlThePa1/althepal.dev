@@ -337,6 +337,13 @@ html { cursor: var(--cur-arrow); }
 }
 .logon-go:hover, .logon-go:focus-visible { outline: none; filter: brightness(1.15) saturate(1.1) drop-shadow(0 0 5px rgba(140,215,255,.95)); }
 .logon-go:active { filter: brightness(.9); }
+/* the hint under the field, as on a Vista logon: small plain white Segoe UI centred under the box (not the arrow) */
+.logon-hint {
+  margin: calc(6 * var(--lu)) 0 0; max-width: calc(224 * var(--lu));
+  font: 400 calc(12 * var(--lu))/calc(16 * var(--lu)) var(--ui); color: #fff;
+  text-shadow: 0 1px 3px rgba(0,30,60,.6);
+}
+#logon:not([data-state="pick"]) .logon-hint { display: none; }
 .logon-status { min-height: 30px; display: flex; align-items: center; justify-content: center; gap: 12px; }
 #logon[data-state="pick"] .logon-status { min-height: 0; }
 .logon-msg { font: 300 30px var(--ui); text-shadow: 0 2px 10px rgba(0,0,0,.5); }
@@ -1512,10 +1519,12 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
   .lb-name { font-size: 22px; }
   .lb-ed { font-size: 15px; }
   .logon-pass { width: min(224px, 62vw); }
+  .logon-hint { max-width: min(224px, 62vw); }
 }
 /* Touch: ≥16px text stops iOS zooming on focus; a slightly taller field is easier to tap. */
 @media (pointer: coarse) {
   .logon-pass { height: 30px; font-size: 16px; }
+  .logon-hint { font-size: 13px; line-height: 17px; }
   .vx-search, #sm-search, .np-text, .term-line input { font-size: 16px; }
   .term { font-size: 15px; }
 }
