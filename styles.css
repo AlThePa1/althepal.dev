@@ -409,12 +409,18 @@ html { cursor: var(--cur-arrow); }
 
 /* ═══════════════ Desktop + wallpaper ═══════════════ */
 #desktop { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; }
-/* The animated landscape (index.html), its first frame painted underneath while the video loads. */
+/* The shuffled video backgrounds (index.html, script.js): the current one's first frame painted underneath while it
+   loads (script.js sets it), and the next video fading in over the last. */
 .wallpaper {
   position: absolute; inset: 0; overflow: hidden;
-  background: #3d9be3 url("assets/backgrounds/desktop-landscape-poster.jpg") center / cover no-repeat;
+  background: #3d9be3 center / cover no-repeat;
 }
-.wp-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.wp-video {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none;
+  opacity: 0; transition: opacity 1.6s ease;
+}
+.wp-video.on { opacity: 1; }
+.wp-video.top { z-index: 1; }
 
 /* Bubbles: clear soap bubbles drifting over the desktop (script.js moves them) — above the shortcuts and the media
    bar, below the windows. A nearly invisible film that thickens toward the rim, a slowly swirling rainbow edge,

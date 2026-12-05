@@ -1204,11 +1204,32 @@
   };
 
   /* ═════════ Desktop background ═════════ */
-  // One animated wallpaper (see index.html), served at the size the screen can actually show, so nobody downloads
-  // pixels they can't see: the untouched 4K original for 4K screens, then 1440p, 1080p, and 720p for small screens or
-  // data-saver mode (phones stop at 1080p). It starts buffering during boot/logon and plays only while the desktop is
-  // showing. Reduced motion keeps the still poster.
-  const wpVideo = $("#wp-video"), wpDesk = $("#desktop");
+  // Animated backgrounds that shuffle: each visit starts on a random one, and after its turn the next fades in, in a
+  // shuffled order that never repeats back to back. A seamless loop stays up for about a minute; a clip plays once
+  // through. Each lives in assets/backgrounds/desktop-<id>-{720,1080,1440,2160}.mp4 plus desktop-<id>-poster.jpg, and
+  // every screen gets the copy it can actually show: 4K for 4K screens, then 1440p, 1080p, and 720p for small screens
+  // or data-saver mode (phones stop at 1080p). Nothing plays while the desktop is hidden; reduced motion keeps one
+  // still frame. To add one, drop in the files and list it here.
+  const WALLPAPERS = [
+    { id: "landscape", loop: true },  // "Frutiger Aero Landscape 2009" by whitekraw (Wallpaper Engine), seamless 14.4 s
+    { id: "lounge" },                 // "Lucid Skies | Frutiger Aero Ambience" by Dreamfibre (YouTube), 0:55–1:53
+    { id: "tomorrow" },               // "Tomorrow Awaits | Frutiger Aero Ambience" by Dreamfibre (YouTube), 53:50–54:49
+  ];
+  const WP_TURN = 58, WP_FADE = 1.6, WP_PRELOAD = 10;   // seconds: a loop's turn, the crossfade, head start for the next
+  const wallEl = $("#wallpaper"), wpDesk = $("#desktop");
+  const wpFile = (w, tier) => `assets/backgrounds/desktop-${w.id}-${tier}.mp4`;
+  const wpPoster = (w) => `url("assets/backgrounds/desktop-${w.id}-poster.jpg")`;
+  let deck = [];
+  const nextWall = (last) => {          // deal from a shuffled deck, reshuffling (never repeating `last`) when empty
+    if (!deck.length) {
+      deck = WALLPAPERS.slice();
+      for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+      if (deck.length > 1 && deck[0] === last) deck.push(deck.shift());
+    }
+    return deck.shift();
+  };
+  let wpCur = nextWall(null);
+  wallEl.style.backgroundImage = wpPoster(wpCur);
   if (!reduceMotion) {
     const c = navigator.connection, lite = c?.saveData || /(^|-)(2g|3g)$/.test(c?.effectiveType || "");
     const dpr = devicePixelRatio || 1;
@@ -1216,8 +1237,35 @@
     const px = Math.max(screen.width, screen.height, innerWidth, innerHeight) * dpr;
     const phone = coarse && Math.min(screen.width, screen.height) < 700;
     const tier = lite ? 720 : px >= 3200 && !phone ? 2160 : px >= 2300 && !phone ? 1440 : px > 1280 ? 1080 : 720;
-    wpVideo.src = `assets/backgrounds/desktop-landscape-${tier}.mp4`;
-    const syncWallpaper = () => { if (wpDesk.hidden) wpVideo.pause(); else wpVideo.play().catch(() => {}); };
+    const vids = [...wallEl.querySelectorAll(".wp-video")];
+    let front = vids[0], back = vids[1], queued = null, fading = false, shown = 0, lastT = 0;
+    const load = (v, w) => { v.loop = !!w.loop || WALLPAPERS.length === 1; v.preload = "auto"; v.src = wpFile(w, tier); v.load(); };
+    const play = (v) => { if (!wpDesk.hidden) v.play().catch(() => {}); };
+    load(front, wpCur); front.classList.add("on");
+    const swap = () => {                // fade the queued background in over the current one
+      if (fading || !queued || back.readyState < 3) return;
+      fading = true; back.currentTime = 0; play(back);
+      back.classList.add("on", "top"); front.classList.remove("top");
+      wallEl.style.backgroundImage = wpPoster(queued);
+      setTimeout(() => {
+        front.classList.remove("on"); front.pause(); front.removeAttribute("src"); front.load();
+        [front, back] = [back, front]; wpCur = queued; queued = null; fading = false; shown = 0; lastT = 0;
+      }, WP_FADE * 1000 + 100);
+    };
+    vids.forEach((v) => v.addEventListener("canplay", () => { if (v === back && queued && endsSoon()) swap(); }));
+    const left = () => (front.loop ? WP_TURN - shown : (front.duration || Infinity) - front.currentTime);
+    const endsSoon = () => left() <= WP_FADE || front.ended;
+    vids.forEach((v) => v.addEventListener("timeupdate", () => {
+      if (v !== front || fading || WALLPAPERS.length < 2) return;
+      const t = v.currentTime; shown += t >= lastT ? t - lastT : t; lastT = t;   // seconds on screen, across loops
+      if (!queued && left() <= WP_PRELOAD) { queued = nextWall(wpCur); load(back, queued); }
+      if (queued && endsSoon()) swap();
+    }));
+    vids.forEach((v) => v.addEventListener("ended", () => { if (v === front) swap(); }));
+    const syncWallpaper = () => {
+      if (wpDesk.hidden) vids.forEach((v) => v.pause());
+      else { play(front); if (fading) play(back); }
+    };
     new MutationObserver(syncWallpaper).observe(wpDesk, { attributes: true, attributeFilter: ["hidden"] });
     syncWallpaper();
   }

@@ -278,12 +278,12 @@
 
 <!-- ───────── Desktop ───────── -->
 <div id="desktop" hidden>
-  <!-- Desktop background: "Frutiger Aero Landscape 2009" by whitekraw (Wallpaper Engine), a seamless 14.4 s loop.
-       script.js picks the copy that matches the screen (the untouched 4K original down to 720p) and plays it only while
-       the desktop shows; the poster frame covers loading, and stays on its own with reduced motion. -->
+  <!-- Desktop backgrounds, shuffled (list and credits in script.js, WALLPAPERS): animated videos that crossfade from one
+       to the next. script.js picks the copy that matches the screen (4K down to 720p) and plays only while the desktop
+       shows; two layers let one fade in over the other. Reduced motion keeps one still frame. -->
   <div class="wallpaper" id="wallpaper" aria-hidden="true">
-    <video class="wp-video" id="wp-video" muted loop playsinline preload="auto"
-           poster="assets/backgrounds/desktop-landscape-poster.jpg" disablepictureinpicture disableremoteplayback></video>
+    <video class="wp-video" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback></video>
+    <video class="wp-video" muted playsinline preload="none" disablepictureinpicture disableremoteplayback></video>
   </div>
   <div class="bubbles" id="desk-bubbles"></div>
 
