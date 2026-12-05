@@ -422,10 +422,31 @@
       runBubbles();
     }, rnd(900, 3200));
   }
+  // The bubbles never take the pointer themselves (pointer-events: none), so a tap on a shortcut, the media bar or
+  // any other control under one always reaches that control. Only a tap on open desktop pops the bubble there; the
+  // nearer (bouncing) ones are hit first since they're drawn on top.
+  const BUBBLE_SHIELD = "a, button, input, textarea, select, label, [role], [tabindex], #windows, #taskbar, #ctxmenu, #startmenu, #volume, #wmp-pill";
+  function bubbleAt(e) {
+    if (bubbleDesk.hidden || !bubbles.length || !bubbleDesk.contains(e.target) || e.target.closest(BUBBLE_SHIELD)) return null;
+    const r = bubbleLayer.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (x < 0 || y < 0 || x > r.width || y > r.height) return null;
+    let hit = null;
+    for (const b of bubbles) {
+      if (b.popped) continue;
+      const rad = b.size / 2, dx = x - (b.x + rad), dy = y - (b.y + rad);
+      if (dx * dx + dy * dy <= rad * rad && (!hit || (hit.far && !b.far))) hit = b;
+    }
+    return hit;
+  }
   document.addEventListener("pointerdown", (e) => {
     if (Sound.ctx?.state === "suspended") Sound.ctx.resume();
-    if (e.target.classList?.contains("bubble")) popBubble(e.target);
+    const b = e.isPrimary !== false && bubbleAt(e);
+    if (b) popBubble(b.el);
   });
+  // A mouse over a bubble on open desktop gets the hand pointer, as when the bubbles took clicks themselves.
+  document.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "mouse") bubbleDesk.classList.toggle("over-bubble", !!bubbleAt(e));
+  }, { passive: true });
 
   /* ═════════ Personal data (config.js) — only what is configured is shown ═════════ */
   const safeUrl = (u) => /^https:\/\/[^\s"'<>]+$/i.test(String(u ?? "").trim());
@@ -515,7 +536,19 @@
       if (loaded === idx) { try { audio.currentTime = 0; } catch {} }
       emit();
     }
-    audio.onended = () => go(idx + 1);
+    audio.onended = () => { if (loaded === idx && status === "playing") go(idx + 1); };   // not the unlock's silence
+    // Half a second of silence as an 8 kHz, 8-bit mono WAV, made once.
+    let silence = "";
+    function silentClip() {
+      if (silence) return silence;
+      const n = 4000, v = new DataView(new ArrayBuffer(44 + n));
+      const str = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      str(0, "RIFF"); v.setUint32(4, 36 + n, true); str(8, "WAVEfmt "); v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+      v.setUint16(32, 1, true); v.setUint16(34, 8, true); str(36, "data"); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      return (silence = URL.createObjectURL(new Blob([v.buffer], { type: "audio/wav" })));
+    }
     audio.onerror = () => { if (status === "playing" && loaded === idx && tracks[idx].src) fail(); };
     const api = {
       tracks,
@@ -527,14 +560,14 @@
       get isFile() { return !!tracks[idx].src; },
       get generating() { return !!gen; },
       get blocked() { return blocked; },
-      // Called inside the logon click/key: starts the first file muted and pauses it at once, so browsers that only
-      // allow sound from a gesture (Safari, iOS) let the desktop start the music a couple of seconds later.
+      // Called inside the logon click/key so browsers that only allow sound from a gesture (Safari, iOS) let the
+      // desktop start the music a couple of seconds later. It plays a moment of generated silence, never the song:
+      // iPhones ignore `muted`/`volume` tricks here, so a muted song would be heard over the Welcome screen.
       unlock() {
-        const t = tracks[idx];
-        if (!t.src || status === "playing") return;
-        if (loaded !== idx) { audio.src = t.src; loaded = idx; syncVol(); }
-        audio.muted = true;
-        audio.play().then(() => { if (status !== "playing") audio.pause(); }, () => {}).finally(() => { audio.muted = false; });
+        if (status !== "stopped" || !tracks[idx].src) return;
+        loaded = -1;                            // the song itself loads when the desktop starts it
+        audio.src = silentClip();
+        audio.play().then(() => { if (status !== "playing") audio.pause(); }, () => {});
       },
       seconds() {
         return tracks[idx].src ? (loaded === idx ? audio.currentTime || 0 : 0)

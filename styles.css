@@ -170,9 +170,13 @@ html { cursor: var(--cur-arrow); }
 /* the moving cluster: six lit segments with thin dark gaps */
 .boot-blocks { position: absolute; inset: 0 1px; overflow: hidden; }
 .boot-cluster {
-  position: absolute; top: 0; bottom: 0; left: calc(-1 * var(--cw)); width: var(--cw);
+  position: absolute; top: 0; bottom: 0; left: 0; width: var(--cw);
   display: flex; gap: .167em;
   filter: drop-shadow(0 0 .15em rgba(190,255,50,.7));
+  /* Moved by transform on its own GPU layer, not by `left`: repainting a filtered box as it slides left green
+     smears behind it in the dark track on iPhone Safari. */
+  will-change: transform; backface-visibility: hidden;
+  transform: translateX(calc(-1 * var(--cw)));
   animation: boot-sweep var(--pass, 1.8s) linear var(--passes, 2) both;
 }
 .boot-cluster i {
@@ -180,7 +184,8 @@ html { cursor: var(--cur-arrow); }
   background: linear-gradient(180deg, #e8ff8a, #b6e82a 40%, #6f9e14);
 }
 #bootscreen:not(.loading) .boot-cluster { animation: none; }
-@keyframes boot-sweep { from { left: calc(-1 * var(--cw)); } to { left: 100%; } }
+/* to the far end of .boot-blocks: the track's 10.17em less its two 1px borders and the blocks' 1px insets */
+@keyframes boot-sweep { from { transform: translateX(calc(-1 * var(--cw))); } to { transform: translateX(calc(10.17em - 4px)); } }
 .boot-copy {
   margin: clamp(1.2em, calc(7.6vh - .96em), 2.6em) 0 0; white-space: nowrap;
   color: #fff; font: 400 1em/1 var(--ui);
@@ -236,7 +241,7 @@ html { cursor: var(--cur-arrow); }
   94.444% { cursor: url("assets/cursors/working/18.png") 0 8, progress; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .boot-cluster { animation: none; left: calc(50% - var(--cw) / 2); }
+  .boot-cluster { animation: none; left: calc(50% - var(--cw) / 2); transform: none; }
   #bootscreen[data-pointer="busy"] .boot-pointer { animation: none; }
   #bootscreen[data-pointer="busy"] { animation: none; }
 }
@@ -410,7 +415,7 @@ html { cursor: var(--cur-arrow); }
 .bubbles { position: absolute; inset: 0 0 var(--tb-h) 0; overflow: hidden; z-index: 3; pointer-events: none; }
 .bubble {
   position: absolute; left: 0; top: 0; border-radius: 50%;
-  pointer-events: auto; cursor: var(--cur-link); will-change: translate, transform;
+  pointer-events: none; will-change: translate, transform;   /* taps are hit-tested in script.js; controls underneath win */
   background: radial-gradient(closest-side, rgba(255,255,255,0) 62%, rgba(215,242,255,.08) 76%, rgba(230,248,255,.28) 93%, rgba(255,255,255,.55) 100%);
   box-shadow: 0 0 6px rgba(210,245,255,.16);
   -webkit-tap-highlight-color: transparent;
@@ -452,6 +457,7 @@ html { cursor: var(--cur-arrow); }
 .bubble.far::before { opacity: calc(var(--rim, .85) * .7); }
 .bubble.far::after { opacity: calc(var(--ref, .9) * .85); }
 @keyframes bubble-swirl { to { transform: rotate(1turn); } }
+#desktop.over-bubble, #desktop.over-bubble * { cursor: var(--cur-link) !important; }
 .bubble.pop { scale: 1.16; opacity: 0; pointer-events: none; transition: scale .14s ease-out, opacity .14s ease-out; }
 .splash {
   position: absolute; border-radius: 50%; pointer-events: none;
@@ -1378,12 +1384,13 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
   :root { --tb-h: 44px; }
   /* The row of orbs keeps its four columns; they shrink to fit a narrow phone, with bigger touch targets. */
   #deskarea { padding-top: env(safe-area-inset-top); }
-  .hub-id { min-width: min(100%, 300px); gap: 18px; padding: 9px 18px 9px 12px; }
-  .hub-pic { width: 64px; height: 64px; padding: 3px; border-radius: 14px; }
+  /* As on a PC, the profile pill stays the centrepiece: a little wider than the row of orbs under it. */
+  .hub-id { min-width: min(100vw - 24px, 350px); gap: 18px; padding: 9px 18px 9px 12px; }
+  .hub-pic { width: 68px; height: 68px; padding: 3px; border-radius: 14px; }
   .hub-pic-in { border-radius: 10px; }
-  .hub-names b { font-size: 24px; line-height: 30px; }
-  .hub-grid { gap: 8px; --orb: 60px; }
-  .hub-grid .desk-icon { flex-basis: 80px; padding: 4px 2px; font-size: 13px; line-height: 17px; }
+  .hub-names b { font-size: 27px; line-height: 34px; }
+  .hub-grid { gap: 6px; --orb: 60px; }
+  .hub-grid .desk-icon { flex-basis: 78px; padding: 4px 2px; font-size: 13px; line-height: 17px; }
   .quicklaunch { display: none; }
   .tasks { padding-left: 56px; }
   .tray { gap: 4px; padding: 0 8px; }
@@ -1426,6 +1433,9 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
    two never meet. */
 @media (max-width: 600px) {
   .desk-corner { flex-direction: row; gap: 0; }
+  /* a size down from the orbs, so the order reads: profile pill, link orbs, then these shortcuts */
+  .desk-corner .desk-icon { width: 76px; }
+  .desk-corner .di-pic, .desk-corner .desk-icon .ico { width: 40px; height: 40px; }
   .hub { margin-top: max(clamp(16px, 13vh, 150px), 92px); }
 }
 @media (max-width: 560px) {
@@ -1447,10 +1457,11 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
   .pc-mute { width: 36px; }
 }
 @media (max-width: 400px) {
-  .hub-pic { width: 56px; height: 56px; }
-  .hub-names b { font-size: 22px; line-height: 28px; }
-  .hub-grid { --orb: 54px; }
-  .hub-grid .desk-icon { font-size: 12px; line-height: 16px; }
+  .hub-id { min-width: min(100vw - 24px, 330px); }
+  .hub-pic { width: 62px; height: 62px; }
+  .hub-names b { font-size: 25px; line-height: 31px; }
+  .hub-grid { gap: 4px; --orb: 56px; }
+  .hub-grid .desk-icon { flex-basis: 74px; font-size: 12px; line-height: 16px; }
   .np-track b, .np-track > span { font-size: 19px; line-height: 26px; }
   .np-track > span { padding-left: 18px; }
   .np-track > span::before { width: 9px; height: 9px; margin-top: -4px; }
