@@ -439,7 +439,7 @@
     return hit;
   }
   document.addEventListener("pointerdown", (e) => {
-    if (Sound.ctx?.state === "suspended") Sound.ctx.resume();
+    if (Sound.ctx && Sound.ctx.state !== "running") Sound.ctx.resume();   // also iOS's "interrupted" (calls, Siri…)
     const b = e.isPrimary !== false && bubbleAt(e);
     if (b) popBubble(b.el);
   });
@@ -491,9 +491,26 @@
     // Music sits well under the system sounds: the volume slider maps on a squared (perceptual) curve, and each song
     // is scaled by its loudness-matching `gain` from config.js — at the default 70% a typical song plays ~14 dB below
     // its file's own level.
+    // iPhones and iPads ignore `volume` on media (it stays 1), so neither the slider, the per-song gain nor Mute did
+    // anything there. On such a device the music is routed through a Web Audio gain node, which they do honour.
+    const fixedVolume = (() => { try { const a = new Audio(); a.volume = 0.5; return a.volume !== 0.5; } catch { return false; } })();
+    let route = null;                           // the gain node, once the element is routed
+    const ensureRoute = () => {
+      if (!fixedVolume || route) return;
+      const ctx = Sound.ensure();
+      if (!ctx) return;
+      try {
+        route = ctx.createGain();
+        ctx.createMediaElementSource(audio).connect(route);
+        route.connect(ctx.destination);
+      } catch { route = null; }
+    };
     const syncVol = () => {
       const g = Number(tracks[idx]?.gain), gain = Number.isFinite(g) ? Math.max(0, Math.min(1, g)) : 0.4;
-      audio.volume = Sound.level() ** 2 * gain;
+      const v = Sound.level() ** 2 * gain;
+      audio.muted = v === 0;                    // Mute / volume 0: the element's own switch as well (works everywhere)
+      if (route) route.gain.value = v;
+      else audio.volume = v;
     };
     Sound.onChange(syncVol);
     // Silence whatever is sounding, keeping the position.
@@ -510,6 +527,8 @@
         const t = tracks[idx];
         if (t.src) {
           if (loaded !== idx) { audio.src = t.src; loaded = idx; }
+          ensureRoute();
+          if (route) Sound.ensure();            // a suspended context would play the routed music silently
           syncVol();
           const want = idx;
           audio.play().catch((err) => {
@@ -568,6 +587,7 @@
       unlock() {
         if (status !== "stopped" || !tracks[idx].src) return;
         loaded = -1;                            // the song itself loads when the desktop starts it
+        ensureRoute();                          // inside the press, so the audio context starts running too
         audio.src = silentClip();
         audio.play().then(() => { if (status !== "playing") audio.pause(); }, () => {});
       },
