@@ -493,10 +493,15 @@
     // its file's own level.
     // iPhones and iPads ignore `volume` on media (it stays 1), so neither the slider, the per-song gain nor Mute did
     // anything there. On such a device the music is routed through a Web Audio gain node, which they do honour.
-    const fixedVolume = (() => { try { const a = new Audio(); a.volume = 0.5; return a.volume !== 0.5; } catch { return false; } })();
+    // Current iOS accepts and reports back whatever volume is set but still plays at full level, so a read-back test
+    // can't detect it: every iPhone/iPad (iPadOS reports itself as a Mac with touch) takes the Web Audio route.
+    const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    const fixedVolume = isIOS || (() => { try { const a = new Audio(); a.volume = 0.5; return a.volume !== 0.5; } catch { return false; } })();
     let route = null;                           // the gain node, once the element is routed
     const ensureRoute = () => {
       if (!fixedVolume || route) return;
+      // Web Audio on iOS is "ambient" (silenced by the ring/silent switch); music should play like media does.
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch {}
       const ctx = Sound.ensure();
       if (!ctx) return;
       try {
