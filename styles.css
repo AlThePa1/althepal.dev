@@ -38,6 +38,11 @@ html.ios-phone-safari * { overscroll-behavior: contain; }
 /* With the wallpaper running behind the status bar, the corner icons, profile pill and link orbs move up a touch,
    closer to the Dynamic Island (the media controls and taskbar stay put). */
 html.ios-phone-safari #deskarea { top: -14px; }
+/* …the profile pill and orbs a little closer under the corner icons, the media controls a little nearer the taskbar */
+@media (orientation: portrait) {
+  html.ios-phone-safari .hub { translate: 0 -12px; }
+  html.ios-phone-safari .wmp-pill { margin-bottom: calc(clamp(26px, 4.5vh, 44px) - 10px); }
+}
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
@@ -272,7 +277,7 @@ html { cursor: var(--cur-arrow); }
 
 /* ═══════════════ Logon screen ═══════════════ */
 #logon {
-  position: absolute; inset: 0 0 auto; height: calc(var(--screen-h) + var(--pad)); padding-top: var(--pad); z-index: 10000;
+  position: absolute; inset: 0 0 auto; height: calc(var(--screen-h) + var(--pad) + var(--drop)); padding-top: var(--pad); z-index: 10000;
   display: flex; flex-direction: column;
   overflow: hidden; color: #fff;
   /* user-supplied Vista lock-screen photo, one pre-composed variant per aspect band (see below);
