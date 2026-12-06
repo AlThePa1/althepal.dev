@@ -35,6 +35,9 @@ html.ios-phone-safari { --pad: 80px; }
 html.ios-phone-safari, html.ios-phone-safari body { overscroll-behavior: none; }
 html.ios-phone-safari body { overflow: visible; }
 html.ios-phone-safari * { overscroll-behavior: contain; }
+/* With the wallpaper running behind the status bar, the corner icons, profile pill and link orbs move up a touch,
+   closer to the Dynamic Island (the media controls and taskbar stay put). */
+html.ios-phone-safari #deskarea { top: -14px; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
@@ -449,7 +452,7 @@ html { cursor: var(--cur-arrow); }
 /* Bubbles: clear soap bubbles drifting over the desktop (script.js moves them) — above the shortcuts and the media
    bar, below the windows. A nearly invisible film that thickens toward the rim, a slowly swirling rainbow edge,
    a bright highlight with a soft crescent reflection, and a quick snap with droplets when popped. */
-.bubbles { position: absolute; inset: 0 0 var(--tb-h) 0; overflow: hidden; z-index: 3; pointer-events: none; }
+.bubbles { position: absolute; inset: calc(-1 * var(--pad)) 0 var(--tb-h) 0; overflow: hidden; z-index: 3; pointer-events: none; }   /* iPhone Safari: up behind the status bar too */
 .bubble {
   position: absolute; left: 0; top: 0; border-radius: 50%;
   pointer-events: none; will-change: translate, transform;   /* taps are hit-tested in script.js; controls underneath win */
