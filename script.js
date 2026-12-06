@@ -1209,11 +1209,12 @@
   // through. Each lives in assets/backgrounds/desktop-<id>-{720,1080,1440,2160}.mp4 plus desktop-<id>-poster.jpg, and
   // every screen gets the copy it can actually show: 4K for 4K screens, then 1440p, 1080p, and 720p for small screens
   // or data-saver mode (phones stop at 1080p). Nothing plays while the desktop is hidden; reduced motion keeps one
-  // still frame. To add one, drop in the files and list it here.
+  // still frame. To add one, drop in the files and list it here. `sat` gives a clip a light colour lift on phones only
+  // (styles.css, .wp-video.lift), where these softer clips looked flat next to the vivid landscape.
   const WALLPAPERS = [
     { id: "landscape", loop: true },  // "Frutiger Aero Landscape 2009" by whitekraw (Wallpaper Engine), seamless 14.4 s
-    { id: "lounge" },                 // "Lucid Skies | Frutiger Aero Ambience" by Dreamfibre (YouTube), 0:55–1:53
-    { id: "tomorrow" },               // "Tomorrow Awaits | Frutiger Aero Ambience" by Dreamfibre (YouTube), 53:50–54:49
+    { id: "lounge", sat: 1.15 },      // "Lucid Skies | Frutiger Aero Ambience" by Dreamfibre (YouTube), 0:55–1:53
+    { id: "tomorrow", sat: 1.08 },    // "Tomorrow Awaits | Frutiger Aero Ambience" by Dreamfibre (YouTube), 53:50–54:49
   ];
   const WP_TURN = 58, WP_FADE = 1.6, WP_PRELOAD = 10;   // seconds: a loop's turn, the crossfade, head start for the next
   const wallEl = $("#wallpaper"), wpDesk = $("#desktop");
@@ -1239,7 +1240,10 @@
     const tier = lite ? 720 : px >= 3200 && !phone ? 2160 : px >= 2300 && !phone ? 1440 : px > 1280 ? 1080 : 720;
     const vids = [...wallEl.querySelectorAll(".wp-video")];
     let front = vids[0], back = vids[1], queued = null, fading = false, shown = 0, lastT = 0;
-    const load = (v, w) => { v.loop = !!w.loop || WALLPAPERS.length === 1; v.preload = "auto"; v.src = wpFile(w, tier); v.load(); };
+    const load = (v, w) => {
+      v.loop = !!w.loop || WALLPAPERS.length === 1; v.preload = "auto"; v.src = wpFile(w, tier); v.load();
+      v.classList.toggle("lift", !!w.sat); if (w.sat) v.style.setProperty("--wp-sat", w.sat);
+    };
     const play = (v) => { if (!wpDesk.hidden) v.play().catch(() => {}); };
     load(front, wpCur); front.classList.add("on");
     const swap = () => {                // fade the queued background in over the current one
