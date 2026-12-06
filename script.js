@@ -1210,16 +1210,18 @@
   // every screen gets the copy it can actually show: 4K for 4K screens, then 1440p, 1080p, and 720p for small screens
   // or data-saver mode (phones stop at 1080p). Nothing plays while the desktop is hidden; reduced motion keeps one
   // still frame. To add one, drop in the files and list it here. `sat` gives a clip a light colour lift on phones only
-  // (styles.css, .wp-video.lift), where these softer clips looked flat next to the vivid landscape.
+  // (styles.css, .wp-video.lift), where these softer clips looked flat next to the vivid landscape. `top` is the colour
+  // along the clip's top edge: the desktop's own background colour, which iOS Safari uses for any strip it tints.
   const WALLPAPERS = [
-    { id: "landscape", loop: true },  // "Frutiger Aero Landscape 2009" by whitekraw (Wallpaper Engine), seamless 14.4 s
-    { id: "lounge", sat: 1.15 },      // "Lucid Skies | Frutiger Aero Ambience" by Dreamfibre (YouTube), 0:55–1:53
-    { id: "tomorrow", sat: 1.08 },    // "Tomorrow Awaits | Frutiger Aero Ambience" by Dreamfibre (YouTube), 53:50–54:49
+    { id: "landscape", loop: true, top: "#0a48a0" },  // "Frutiger Aero Landscape 2009" by whitekraw (Wallpaper Engine), seamless 14.4 s
+    { id: "lounge", sat: 1.15, top: "#6a93ba" }, // "Lucid Skies | Frutiger Aero Ambience" by Dreamfibre (YouTube), 0:55–1:53
+    { id: "tomorrow", sat: 1.08, top: "#55c2e8" }, // "Tomorrow Awaits | Frutiger Aero Ambience" by Dreamfibre (YouTube), 53:50–54:49
   ];
   const WP_TURN = 58, WP_FADE = 1.6, WP_PRELOAD = 10;   // seconds: a loop's turn, the crossfade, head start for the next
   const wallEl = $("#wallpaper"), wpDesk = $("#desktop");
   const wpFile = (w, tier) => `assets/backgrounds/desktop-${w.id}-${tier}.mp4`;
   const wpPoster = (w) => `url("assets/backgrounds/desktop-${w.id}-poster.jpg")`;
+  const wpShow = (w) => { wallEl.style.backgroundImage = wpPoster(w); if (w.top) wpDesk.style.setProperty("--wp-top", w.top); };
   let deck = [];
   const nextWall = (last) => {          // deal from a shuffled deck, reshuffling (never repeating `last`) when empty
     if (!deck.length) {
@@ -1230,7 +1232,7 @@
     return deck.shift();
   };
   let wpCur = nextWall(null);
-  wallEl.style.backgroundImage = wpPoster(wpCur);
+  wpShow(wpCur);
   if (!reduceMotion) {
     const c = navigator.connection, lite = c?.saveData || /(^|-)(2g|3g)$/.test(c?.effectiveType || "");
     const dpr = devicePixelRatio || 1;
@@ -1250,7 +1252,7 @@
       if (fading || !queued || back.readyState < 3) return;
       fading = true; back.currentTime = 0; play(back);
       back.classList.add("on", "top"); front.classList.remove("top");
-      wallEl.style.backgroundImage = wpPoster(queued);
+      wpShow(queued);
       setTimeout(() => {
         front.classList.remove("on"); front.pause(); front.removeAttribute("src"); front.load();
         [front, back] = [back, front]; wpCur = queued; queued = null; fading = false; shown = 0; lastT = 0;

@@ -408,11 +408,15 @@ html { cursor: var(--cur-arrow); }
 .logon-power-more { width: calc(21 * var(--fu)); height: 100%; background-position: calc(-37 * var(--fu)) 0; }
 
 /* ═══════════════ Desktop + wallpaper ═══════════════ */
-#desktop { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; }
+#desktop { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; background-color: var(--wp-top, #0a48a0); }
 /* The shuffled video backgrounds (index.html, script.js): the current one's first frame painted underneath while it
    loads (script.js sets it), and the next video fading in over the last. */
+/* Edge to edge on phones: iOS Safari sizes fixed boxes to the small viewport, so a plain inset: 0 stops short of the
+   area behind its floating toolbar and the page colour shows there. Sizing the wallpaper to the large viewport
+   (100lvh) lets it carry on under the toolbar and, with viewport-fit=cover, up under the status bar; on a desktop
+   browser 100lvh is simply the window height. */
 .wallpaper {
-  position: absolute; inset: 0; overflow: hidden;
+  position: absolute; top: 0; left: 0; right: 0; height: 100%; height: max(100%, 100lvh); overflow: hidden;
   background: #3d9be3 center / cover no-repeat;
 }
 .wp-video {
@@ -807,6 +811,12 @@ html { cursor: var(--cur-arrow); }
   -webkit-backdrop-filter: blur(4px) saturate(1.1);
           backdrop-filter: blur(4px) saturate(1.1);
   font-size: 16px; color: #fff;
+}
+/* On phones the taskbar's dark glass carries on down to the bottom of the screen, under Safari's floating toolbar
+   (the gap between the large and the visible viewport; zero on a desktop browser). */
+#taskbar::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%; pointer-events: none;
+  height: max(0px, calc(100lvh - 100dvh)); background: rgba(0,0,0,.7);
 }
 /* the orb: glass sitting proud of the bar's top edge, its foot running off the bottom of the screen */
 .start-orb {
