@@ -1221,7 +1221,28 @@
   const wallEl = $("#wallpaper"), wpDesk = $("#desktop");
   const wpFile = (w, tier) => `assets/backgrounds/desktop-${w.id}-${tier}.mp4`;
   const wpPoster = (w) => `url("assets/backgrounds/desktop-${w.id}-poster.jpg")`;
-  const wpShow = (w) => { wallEl.style.backgroundImage = wpPoster(w); if (w.top) wpDesk.style.setProperty("--wp-top", w.top); };
+  let wpTop = WALLPAPERS[0].top;
+  const wpShow = (w) => {
+    wallEl.style.backgroundImage = wpPoster(w);
+    if (w.top) { wpTop = w.top; wpDesk.style.setProperty("--wp-top", w.top); }
+    syncPageColor();
+  };
+  // The page's own background colour follows the screen on top: black for power-on, boot and shut-down, the logon
+  // photo's sky, the wallpaper's top edge on the desktop. iOS Safari shows it in the strip under the status bar
+  // (nothing is position: fixed for it to sample instead, see styles.css :root), and browsers that read
+  // theme-color tint their bars with it.
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  function syncPageColor() {
+    const shown = (id) => { const el = document.getElementById(id); return el && !el.hidden; };
+    const color = shown("poweron") || shown("bootscreen") || shown("off") ? "#000"
+      : shown("logon") ? "#b8e4ad" : shown("desktop") ? wpTop : "#000";
+    document.documentElement.style.backgroundColor = color;
+    themeMeta?.setAttribute("content", color);
+  }
+  for (const id of ["poweron", "bootscreen", "logon", "desktop", "off"]) {
+    const el = document.getElementById(id);
+    if (el) new MutationObserver(syncPageColor).observe(el, { attributes: true, attributeFilter: ["hidden"] });
+  }
   let deck = [];
   const nextWall = (last) => {          // deal from a shuffled deck, reshuffling (never repeating `last`) when empty
     if (!deck.length) {

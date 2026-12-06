@@ -13,13 +13,22 @@
   --cur-text: url("assets/cursors/text.png") 15 16, text;
   --cur-move: url("assets/cursors/move.png") 15 15, move;
   --cur-busy: url("assets/cursors/busy.png") 16 16, wait;   /* first frame of busy.ani */
+  /* The full-screen layers (power-on, boot, logon, desktop, off) are absolutely positioned at the visible viewport's
+     size rather than position: fixed. iOS Safari fills its status-bar and toolbar strips with the colour of any
+     fixed full-screen layer, and only samples that colour before the first tap, so the black power-on screen
+     locked the strips black for the whole visit. With nothing fixed, Safari shows the page itself there: the
+     page's own background colour (script.js keeps it in step with the screen showing) and, on phones, a band of
+     wallpaper and taskbar drawn below the visible screen (--under) that runs on beneath the toolbar. */
+  --screen-h: 100vh; --screen-h: 100dvh;
+  --under: 0px;
 }
+@media (pointer: coarse) and (max-width: 1100px) { :root { --under: 160px; } }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
+html { background: #000; }   /* script.js sets it to match the screen showing (see :root) */
 body {
   overflow: hidden;
-  background: #031a3a;
   font-family: var(--ui);
   color: #1a1a1a;
   -webkit-font-smoothing: antialiased;
@@ -96,7 +105,7 @@ html { cursor: var(--cur-arrow); }
 #bootscreen {
   --orb: 0; --scale: 1; --ray: 0; --ray-len: 1; --fade: 0; --aura-fade: 0;
   --orb-d: min(13.7vh, 17vw);
-  position: fixed; inset: 0; z-index: 10002;
+  position: absolute; inset: 0 0 auto; height: var(--screen-h); z-index: 10002;
   display: grid; place-items: center;
   background: #000; color: #fff;
   transition: opacity .7s ease;
@@ -248,12 +257,13 @@ html { cursor: var(--cur-arrow); }
 
 /* ═══════════════ Logon screen ═══════════════ */
 #logon {
-  position: fixed; inset: 0; z-index: 10000;
+  position: absolute; inset: 0 0 auto; height: var(--screen-h); z-index: 10000;
   display: flex; flex-direction: column;
   overflow: hidden; color: #fff;
   /* user-supplied Vista lock-screen photo, one pre-composed variant per aspect band (see below);
      `cover` never stretches, and the anchor keeps the ribbon swirl + horizon in frame */
   background: #2162a0 url("assets/backgrounds/logon-1920x1200.jpg") 35% 85% / cover no-repeat;
+  box-shadow: 0 var(--under) 0 #3e8a98;   /* phones: the wallpaper's foot colour carries on under Safari's toolbar */
   transition: opacity .9s ease;
   animation: fadein .6s ease;
 }
@@ -274,7 +284,7 @@ html { cursor: var(--cur-arrow); }
 #logon[data-state="welcome"] :is(.user-tile, .logon-name) { display: none; }
 #logon[data-state="welcome"] .logon-foot { visibility: hidden; }
 /* the row sits a little above centre, at ~42% of the viewport height as on the reference capture */
-#logon[data-state="welcome"] .logon-center { position: fixed; inset: 0; padding: 0 16px 16.4vh; }
+#logon[data-state="welcome"] .logon-center { position: absolute; inset: 0 0 auto; height: var(--screen-h); padding: 0 16px 16.4vh; }
 /* Metrics follow a 1024×768 Vista logon: 150px frame (128px window, 126px of picture inside its dark rim), 224×25 field centred under it with the
    30px arrow sphere outside on the right, 38×28 Ease of Access / 58×28 power buttons 34px in from the corners.
    --lu scales the centre block (tile, name, field, arrow) together: 1px up to a 768px-short viewport, rising
@@ -408,15 +418,12 @@ html { cursor: var(--cur-arrow); }
 .logon-power-more { width: calc(21 * var(--fu)); height: 100%; background-position: calc(-37 * var(--fu)) 0; }
 
 /* ═══════════════ Desktop + wallpaper ═══════════════ */
-#desktop { position: fixed; inset: 0; user-select: none; -webkit-user-select: none; background-color: var(--wp-top, #0a48a0); }
+#desktop { position: absolute; inset: 0 0 auto; height: var(--screen-h); user-select: none; -webkit-user-select: none; background-color: var(--wp-top, #0a48a0); }
 /* The shuffled video backgrounds (index.html, script.js): the current one's first frame painted underneath while it
    loads (script.js sets it), and the next video fading in over the last. */
-/* Edge to edge on phones: iOS Safari sizes fixed boxes to the small viewport, so a plain inset: 0 stops short of the
-   area behind its floating toolbar and the page colour shows there. Sizing the wallpaper to the large viewport
-   (100lvh) lets it carry on under the toolbar and, with viewport-fit=cover, up under the status bar; on a desktop
-   browser 100lvh is simply the window height. */
+/* On phones the wallpaper carries on below the visible screen (--under, see :root), under Safari's toolbar. */
 .wallpaper {
-  position: absolute; top: 0; left: 0; right: 0; height: 100%; height: max(100%, 100lvh); overflow: hidden;
+  position: absolute; top: 0; left: 0; right: 0; height: calc(100% + var(--under)); overflow: hidden;
   background: #3d9be3 center / cover no-repeat;
 }
 .wp-video {
@@ -812,11 +819,10 @@ html { cursor: var(--cur-arrow); }
           backdrop-filter: blur(4px) saturate(1.1);
   font-size: 16px; color: #fff;
 }
-/* On phones the taskbar's dark glass carries on down to the bottom of the screen, under Safari's floating toolbar
-   (the gap between the large and the visible viewport; zero on a desktop browser). */
+/* On phones the taskbar's dark glass carries on below the visible screen (--under), under Safari's floating toolbar. */
 #taskbar::after {
   content: ""; position: absolute; left: 0; right: 0; top: 100%; pointer-events: none;
-  height: max(0px, calc(100lvh - 100dvh)); background: rgba(0,0,0,.7);
+  height: var(--under); background: rgba(0,0,0,.7);
 }
 /* the orb: glass sitting proud of the bar's top edge, its foot running off the bottom of the screen */
 .start-orb {
@@ -1385,7 +1391,7 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
 
 /* ═══════════════ Powered off ═══════════════ */
 #off {
-  position: fixed; inset: 0; z-index: 10001;
+  position: absolute; inset: 0 0 auto; height: var(--screen-h); z-index: 10001;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
   background: #000; color: #cfd8e3; font: 300 20px var(--ui);
   animation: fadein .8s ease;
@@ -1397,7 +1403,7 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
 /* A black screen with one glass power button. Browsers only let a page make sound after a press, so this press is
    what lets the startup recording play over the boot orb. */
 #poweron {
-  position: fixed; inset: 0; z-index: 10003;
+  position: absolute; inset: 0 0 auto; height: var(--screen-h); z-index: 10003;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(30px, 6vh, 48px);
   background: #000;
   color: #8fa6bb; font: 300 15px/1.2 var(--ui);
