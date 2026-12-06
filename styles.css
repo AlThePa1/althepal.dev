@@ -21,8 +21,20 @@
      wallpaper and taskbar drawn below the visible screen (--under) that runs on beneath the toolbar. */
   --screen-h: 100vh; --screen-h: 100dvh;
   --under: 0px;
+  /* iPhone Safari only (html.ios-phone-safari, set by script.js): Safari draws page content behind the status bar
+     and Dynamic Island only once the page is scrolled, so the screens sit --pad below the top of a slightly taller
+     page that script.js keeps scrolled to exactly --pad; the wallpaper (or logon photo) fills that band, so it
+     runs up behind the island. Swipes can't move the page (script.js cancels them). --drop lowers the desktop's
+     bottom edge into the strip above Safari's floating address bar, so the taskbar sits right on top of it. */
+  --pad: 0px;
+  --drop: 0px;
 }
 @media (pointer: coarse) and (max-width: 1100px) { :root { --under: 160px; } }
+html.ios-phone-safari { --pad: 80px; }
+@media (orientation: portrait) { html.ios-phone-safari { --drop: 16px; } }
+html.ios-phone-safari, html.ios-phone-safari body { overscroll-behavior: none; }
+html.ios-phone-safari body { overflow: visible; }
+html.ios-phone-safari * { overscroll-behavior: contain; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
@@ -105,7 +117,7 @@ html { cursor: var(--cur-arrow); }
 #bootscreen {
   --orb: 0; --scale: 1; --ray: 0; --ray-len: 1; --fade: 0; --aura-fade: 0;
   --orb-d: min(13.7vh, 17vw);
-  position: absolute; inset: 0 0 auto; height: var(--screen-h); z-index: 10002;
+  position: absolute; inset: var(--pad) 0 auto; height: var(--screen-h); z-index: 10002;
   display: grid; place-items: center;
   background: #000; color: #fff;
   transition: opacity .7s ease;
@@ -257,7 +269,7 @@ html { cursor: var(--cur-arrow); }
 
 /* ═══════════════ Logon screen ═══════════════ */
 #logon {
-  position: absolute; inset: 0 0 auto; height: var(--screen-h); z-index: 10000;
+  position: absolute; inset: 0 0 auto; height: calc(var(--screen-h) + var(--pad)); padding-top: var(--pad); z-index: 10000;
   display: flex; flex-direction: column;
   overflow: hidden; color: #fff;
   /* user-supplied Vista lock-screen photo, one pre-composed variant per aspect band (see below);
@@ -284,7 +296,7 @@ html { cursor: var(--cur-arrow); }
 #logon[data-state="welcome"] :is(.user-tile, .logon-name) { display: none; }
 #logon[data-state="welcome"] .logon-foot { visibility: hidden; }
 /* the row sits a little above centre, at ~42% of the viewport height as on the reference capture */
-#logon[data-state="welcome"] .logon-center { position: absolute; inset: 0 0 auto; height: var(--screen-h); padding: 0 16px 16.4vh; }
+#logon[data-state="welcome"] .logon-center { position: absolute; inset: var(--pad) 0 auto; height: var(--screen-h); padding: 0 16px 16.4vh; }
 /* Metrics follow a 1024×768 Vista logon: 150px frame (128px window, 126px of picture inside its dark rim), 224×25 field centred under it with the
    30px arrow sphere outside on the right, 38×28 Ease of Access / 58×28 power buttons 34px in from the corners.
    --lu scales the centre block (tile, name, field, arrow) together: 1px up to a 768px-short viewport, rising
@@ -418,12 +430,13 @@ html { cursor: var(--cur-arrow); }
 .logon-power-more { width: calc(21 * var(--fu)); height: 100%; background-position: calc(-37 * var(--fu)) 0; }
 
 /* ═══════════════ Desktop + wallpaper ═══════════════ */
-#desktop { position: absolute; inset: 0 0 auto; height: var(--screen-h); user-select: none; -webkit-user-select: none; background-color: var(--wp-top, #0a48a0); }
+#desktop { position: absolute; inset: var(--pad) 0 auto; height: calc(var(--screen-h) + var(--drop)); user-select: none; -webkit-user-select: none; background-color: var(--wp-top, #0a48a0); }
 /* The shuffled video backgrounds (index.html, script.js): the current one's first frame painted underneath while it
    loads (script.js sets it), and the next video fading in over the last. */
-/* On phones the wallpaper carries on below the visible screen (--under, see :root), under Safari's toolbar. */
+/* On phones the wallpaper carries on below the visible screen (--under, see :root), and on iPhone Safari up into the
+   band behind the status bar (--pad). */
 .wallpaper {
-  position: absolute; top: 0; left: 0; right: 0; height: calc(100% + var(--under)); overflow: hidden;
+  position: absolute; top: calc(-1 * var(--pad)); left: 0; right: 0; height: calc(100% + var(--pad) + var(--under)); overflow: hidden;
   background: #3d9be3 center / cover no-repeat;
 }
 .wp-video {
@@ -1391,7 +1404,7 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
 
 /* ═══════════════ Powered off ═══════════════ */
 #off {
-  position: absolute; inset: 0 0 auto; height: var(--screen-h); z-index: 10001;
+  position: absolute; inset: var(--pad) 0 auto; height: var(--screen-h); z-index: 10001;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
   background: #000; color: #cfd8e3; font: 300 20px var(--ui);
   animation: fadein .8s ease;
@@ -1403,7 +1416,7 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
 /* A black screen with one glass power button. Browsers only let a page make sound after a press, so this press is
    what lets the startup recording play over the boot orb. */
 #poweron {
-  position: absolute; inset: 0 0 auto; height: var(--screen-h); z-index: 10003;
+  position: absolute; inset: var(--pad) 0 auto; height: var(--screen-h); z-index: 10003;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(30px, 6vh, 48px);
   background: #000;
   color: #8fa6bb; font: 300 15px/1.2 var(--ui);

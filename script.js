@@ -36,6 +36,45 @@
   const isMobile = () => innerWidth <= 700;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* ═════════ iPhone Safari: run under the status bar ═════════ */
+  // Safari only draws page content behind the status bar / Dynamic Island once the page is scrolled, so on iPhone
+  // Safari the screens sit --pad below the top of a slightly taller page (styles.css :root) and the page is kept
+  // scrolled to exactly --pad: the band above (wallpaper or logon photo) is what shows behind the island. Swipes
+  // never scroll it (a drag that doesn't start in something scrollable is cancelled), and it's put back after the
+  // keyboard or a rotation moves it.
+  const ua = navigator.userAgent;
+  const phoneSafari = /iPhone|iPod/.test(ua) && /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua) && !navigator.standalone;
+  if (phoneSafari) {
+    document.documentElement.classList.add("ios-phone-safari");
+    try { history.scrollRestoration = "manual"; } catch {}
+    const typing = () => document.activeElement?.matches?.("input, textarea, [contenteditable=true]");
+    const pin = () => {
+      if (typing()) return;
+      const pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pad")) || 0;
+      if (Math.abs(scrollY - pad) > 0.5 || scrollX) scrollTo(0, pad);
+    };
+    let pinTimer = 0;
+    const pinSoon = (ms = 60) => { clearTimeout(pinTimer); pinTimer = setTimeout(pin, ms); };
+    pin();
+    for (const ev of ["load", "pageshow", "resize", "orientationchange"]) addEventListener(ev, () => pinSoon(), { passive: true });
+    visualViewport?.addEventListener("resize", () => pinSoon(150));
+    addEventListener("scroll", () => pinSoon(150), { passive: true });
+    addEventListener("focusout", () => pinSoon(250));
+    const canScroll = (el) => {
+      const cs = getComputedStyle(el);
+      return (/(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1)
+        || (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1);
+    };
+    let dragOwnsScroll = false;
+    addEventListener("touchstart", (e) => {
+      dragOwnsScroll = false;
+      for (let el = e.target; el && el !== document.body && el.nodeType === 1; el = el.parentElement) {
+        if (el.matches("input, textarea, select") || canScroll(el)) { dragOwnsScroll = true; break; }
+      }
+    }, { capture: true, passive: true });
+    addEventListener("touchmove", (e) => { if (!dragOwnsScroll && e.cancelable) e.preventDefault(); }, { capture: true, passive: false });
+  }
+
   // Storage can throw (private mode, blocked cookies) — never let that break the page.
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -1235,7 +1274,8 @@
   function syncPageColor() {
     const shown = (id) => { const el = document.getElementById(id); return el && !el.hidden; };
     const color = shown("poweron") || shown("bootscreen") || shown("off") ? "#000"
-      : shown("logon") ? "#b8e4ad" : shown("desktop") ? wpTop : "#000";
+      : shown("logon") ? (phoneSafari ? "#408c97" : "#b8e4ad")   // iPhone Safari: only the strip under its toolbar shows it
+      : shown("desktop") ? wpTop : "#000";
     document.documentElement.style.backgroundColor = color;
     themeMeta?.setAttribute("content", color);
   }
