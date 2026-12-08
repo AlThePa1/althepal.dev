@@ -20,6 +20,6 @@ A Vista-style logon screen that opens onto a Frutiger Aero desktop: glass window
 - **Notepad** keeps what a visitor types in their own browser only (localStorage); nothing is sent anywhere.
 - **Visitors can:** pop bubbles, right-click the desktop, change the window color in Personalize, search from the Start menu, and play music from Media Player.
 - **Cursors:** a public-domain Windows 7/Vista cursor set (see [`assets/cursors/CREDITS.txt`](assets/cursors/CREDITS.txt)), applied in CSS with each cursor's original hotspot and a standard-cursor fallback.
-- **Deploy:** any static host works (GitHub Pages, Netlify, Vercel, Cloudflare Pages). Point your custom domain at it.
+- **Deploy:** any static host works (GitHub Pages, Netlify, Vercel, Cloudflare Pages). Point your custom domain at it. After changing `styles.css`, `script.js` or `config.js`, bump the `?v=` on their links in `index.html` so visitors' browsers fetch the new copies.
 
 Created in [T3 Code](https://t3.codes).

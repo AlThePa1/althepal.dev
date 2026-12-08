@@ -1343,7 +1343,11 @@
       if (v !== front || fading || WALLPAPERS.length < 2) return;
       const t = v.currentTime; shown += t >= lastT ? t - lastT : t; lastT = t;   // seconds on screen, across loops
       if (!queued && left() <= WP_PRELOAD) { queued = nextWall(wpCur); load(back, queued); }
-      if (queued && endsSoon()) swap();
+      if (queued && endsSoon()) {
+        // iOS may hold off buffering a video that isn't playing: start the next one (still invisible) so it loads
+        if (back.readyState < 3 && back.paused) play(back);
+        swap();
+      }
     }));
     vids.forEach((v) => v.addEventListener("ended", () => { if (v === front) swap(); }));
     const syncWallpaper = () => {
