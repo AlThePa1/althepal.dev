@@ -1578,17 +1578,19 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
   .logon-pass { width: min(224px, 62vw); }
   .logon-hint { max-width: min(224px, 62vw); }
 }
-/* Upright phones: a clip with `phoneZoom` isn't blown up to fill the tall screen. It sits at the bottom at that many
-   screen widths (its foot a little under the visible screen), its top edge fading into a sky gradient that runs on
-   up the screen. ::before holds the poster frame, placed the same, for before the video loads or with reduced motion. */
+/* Upright phones: a clip with its own phone cut (WALLPAPERS `phone` in script.js, a tall 1080×2920 slice with more of
+   its sky built on above) is shown full width at its own shape, its foot a little under the visible screen, so the
+   beach sits where it should and the sky runs up past the top. A `sky` gradient sits behind, its top edge fading into
+   it, should a very tall screen leave a gap. ::before holds the poster frame, placed the same, for before the video
+   loads or with reduced motion. (The upright test is also in script.js, `upright`.) */
 @media (max-width: 700px) and (orientation: portrait) {
-  .wallpaper.zoom { background: linear-gradient(var(--wp-sky1), var(--wp-sky2)) !important; }
-  .wallpaper.zoom::before, .wallpaper.zoom .wp-video {
-    inset: auto auto calc(var(--under) - 40px) 0; width: calc(100% * var(--wp-zoom)); height: auto; aspect-ratio: 16 / 9;
-    -webkit-mask-image: linear-gradient(transparent, #000 21%);
-            mask-image: linear-gradient(transparent, #000 21%);
+  .wallpaper.tall { background: linear-gradient(var(--wp-sky1), var(--wp-sky2)) !important; }
+  .wallpaper.tall::before, .wallpaper.tall .wp-video {
+    inset: auto auto calc(var(--under) - 40px) 0; width: 100%; height: auto; aspect-ratio: 1080 / 2920;
+    -webkit-mask-image: linear-gradient(transparent, #000 4%);
+            mask-image: linear-gradient(transparent, #000 4%);
   }
-  .wallpaper.zoom::before { content: ""; position: absolute; background: var(--wp-poster) 0 0 / 100% 100% no-repeat; }
+  .wallpaper.tall::before { content: ""; position: absolute; background: var(--wp-poster) 0 0 / 100% 100% no-repeat; }
 }
 /* Touch: ≥16px text stops iOS zooming on focus; a slightly taller field is easier to tap. */
 @media (pointer: coarse) {

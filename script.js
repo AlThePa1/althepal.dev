@@ -1252,31 +1252,32 @@
   // (styles.css, .wp-video.lift), where these softer clips looked flat next to the vivid landscape. `top` is the colour
   // along the clip's top edge: the desktop's own background colour, which iOS Safari uses for any strip it tints.
   // `phoneX` is where a clip is anchored on phone-width screens (object-position x), which only show a slice of it.
-  // `phoneZoom` instead shows it at that many screen widths on an upright phone, sat at the bottom, with `sky` (top and
-  // bottom colours of a gradient) carrying its sky on up the screen, the clip's top edge fading into it (styles.css).
+  // `phone` means the clip has its own cut for upright phones, desktop-<id>-phone-{720,1080}.mp4 and -phone-poster.jpg:
+  // a tall slice of it with more of its own sky (and moving clouds) built on above, sat at the foot of the screen
+  // (styles.css, .wallpaper.tall); `sky` is a gradient behind it, for any gap above on an unusually tall screen.
   // Only the island clip is in use; the older ones' files are still in assets/backgrounds, to bring back here.
   const WALLPAPERS = [
     // "ISLAND: 2006 Aero Ambience | Wii Menu Beach Channel" by Focusyn Audio (YouTube), 53:24–54:24, its end
-    // crossfaded into its start for a seamless 58.5 s loop; phones show the beach on its left, at 3 screen widths
-    { id: "island", loop: true, top: "#1e37ca", phoneX: "left", phoneZoom: 3, sky: ["#1e37ca", "#2645fd"] },
+    // crossfaded into its start for a seamless 58.5 s loop. Its phone cut is the beach on its left third, with clouds
+    // matted from the clip's clear sky (25 s out of step, scaled up 2.1×) stacked above it and feathered in.
+    { id: "island", loop: true, top: "#1e39d8", phone: true, sky: ["#1e39d8", "#2645fd"] },
     // { id: "landscape", loop: true, top: "#0a48a0" },  // "Frutiger Aero Landscape 2009" by whitekraw (Wallpaper Engine), seamless 14.4 s
     // { id: "lounge", sat: 1.15, top: "#6a93ba" }, // "Lucid Skies | Frutiger Aero Ambience" by Dreamfibre (YouTube), 0:55–1:53
     // { id: "tomorrow", sat: 1.08, top: "#55c2e8" }, // "Tomorrow Awaits | Frutiger Aero Ambience" by Dreamfibre (YouTube), 53:50–54:49
   ];
   const WP_TURN = 58, WP_FADE = 1.6, WP_PRELOAD = 10;   // seconds: a loop's turn, the crossfade, head start for the next
   const wallEl = $("#wallpaper"), wpDesk = $("#desktop");
-  const wpFile = (w, tier) => `assets/backgrounds/desktop-${w.id}-${tier}.mp4`;
-  const wpPoster = (w) => `url("assets/backgrounds/desktop-${w.id}-poster.jpg")`;
+  const upright = matchMedia("(max-width: 700px) and (orientation: portrait)");   // matches styles.css .wallpaper.tall
+  const wpCut = (w) => (w.phone && upright.matches ? "phone-" : "");
+  const wpFile = (w, tier) => `assets/backgrounds/desktop-${w.id}-${wpCut(w)}${wpCut(w) ? Math.min(tier, 1080) : tier}.mp4`;
+  const wpPoster = (w) => `url("assets/backgrounds/desktop-${w.id}-${wpCut(w)}poster.jpg")`;
   let wpTop = WALLPAPERS[0].top;
   const wpShow = (w) => {
     wallEl.style.backgroundImage = wpPoster(w);
     wallEl.style.setProperty("--wp-x", w.phoneX || "center");
     wallEl.style.setProperty("--wp-poster", wpPoster(w));
-    wallEl.classList.toggle("zoom", !!w.phoneZoom);
-    if (w.phoneZoom) {
-      wallEl.style.setProperty("--wp-zoom", w.phoneZoom);
-      wallEl.style.setProperty("--wp-sky1", w.sky[0]); wallEl.style.setProperty("--wp-sky2", w.sky[1]);
-    }
+    wallEl.classList.toggle("tall", !!w.phone);
+    if (w.sky) { wallEl.style.setProperty("--wp-sky1", w.sky[0]); wallEl.style.setProperty("--wp-sky2", w.sky[1]); }
     if (w.top) { wpTop = w.top; wpDesk.style.setProperty("--wp-top", w.top); }
     syncPageColor();
   };
@@ -1306,8 +1307,9 @@
     }
     return deck.shift();
   };
-  let wpCur = nextWall(null);
+  let wpCur = nextWall(null), wpRecut = null;
   wpShow(wpCur);
+  upright.addEventListener("change", () => { wpShow(wpCur); wpRecut?.(); });   // turned: the other cut, same moment
   if (!reduceMotion) {
     const c = navigator.connection, lite = c?.saveData || /(^|-)(2g|3g)$/.test(c?.effectiveType || "");
     const dpr = devicePixelRatio || 1;
@@ -1350,6 +1352,13 @@
     };
     new MutationObserver(syncWallpaper).observe(wpDesk, { attributes: true, attributeFilter: ["hidden"] });
     syncWallpaper();
+    wpRecut = () => {
+      if (!wpCur.phone || fading) return;
+      const t = front.currentTime, v = front;
+      load(v, wpCur);
+      v.addEventListener("loadedmetadata", () => { v.currentTime = t; }, { once: true });
+      if (!wpDesk.hidden) play(v);
+    };
   }
   const DESK_BUBBLES = 20;                // floating at once on a laptop-sized screen (scaled to the screen)
 
