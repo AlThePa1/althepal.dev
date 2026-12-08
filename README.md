@@ -19,7 +19,7 @@ A Vista-style logon screen that opens onto a Frutiger Aero desktop: glass window
 - **Direct links:** `#documents`, `#links`, `#notepad`, `#photos`, `#wmp`, `#cmd` (or several, e.g. `#links,wmp`) open those windows after logon. Older `#about`, `#projects`, `#music`, `#contact` and `#terminal` links still work.
 - **Notepad** keeps what a visitor types in their own browser only (localStorage); nothing is sent anywhere.
 - **Visitors can:** pop bubbles, right-click the desktop, change the window color in Personalize, search from the Start menu, and play music from Media Player.
-- **Cursors:** a public-domain Windows 7/Vista cursor set (see [`assets/cursors/CREDITS.txt`](assets/cursors/CREDITS.txt)), applied in CSS with each cursor's original hotspot and a standard-cursor fallback.
+- **Cursors:** the Wii cursor set by Cursor Mania (free for personal non-commercial use), with the Vista I-beam for text (see [`assets/cursors/CREDITS.txt`](assets/cursors/CREDITS.txt)), applied in CSS with each cursor's own hotspot and a standard-cursor fallback; the busy ones are animated frame by frame.
 - **Deploy:** any static host works (GitHub Pages, Netlify, Vercel, Cloudflare Pages). Point your custom domain at it. After changing `styles.css`, `script.js` or `config.js`, bump the `?v=` on their links in `index.html` so visitors' browsers fetch the new copies.
 
 Created in [T3 Code](https://t3.codes).

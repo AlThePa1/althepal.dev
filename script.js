@@ -2001,16 +2001,16 @@
   // Phase 1 loader: seconds per left→right sweep, number of sweeps.
   const LOADER = { pass: 1.8, passes: 2 };   // timing measured from the reference GIFs (100 ms frames)
   // Between loader and orb (seconds; the reference stills carry no timestamps, so these are kept brief): black,
-  // then the pointer alone (the real cursor on mouse devices), then pointer + working ring (just over one 0.6 s ring loop), then
+  // then the pointer alone (the real cursor on mouse devices), then pointer + spinning disc (over one and a half 0.45 s loops), then
   // it vanishes as phase 2 starts — the recording's ~1.1 s of lead-in silence is the black beat before the orb.
   const POINTER = { black: 0.45, arrow: 0.9, busy: 0.75 };
   let bootRun = 0, bootAudio = null;
-  // The boot pointer is the real cursor on mouse devices (styles.css): warm the cache with its 19 images while the
-  // loader runs, so the arrow and every ring frame are ready the instant the cursor role switches (no fallback flash).
+  // The boot pointer is the real cursor on mouse devices (styles.css): warm the cache with its 10 images while the
+  // loader runs, so the hand and every disc frame are ready the instant the cursor role switches (no fallback flash).
   const bootCursorImgs = [];
   const preloadBootCursors = () => {
     if (bootCursorImgs.length || !matchMedia("(pointer: fine)").matches) return;
-    ["arrow.png", ...Array.from({ length: 18 }, (_, i) => `working/${String(i + 1).padStart(2, "0")}.png`)]
+    ["wii/pointer.png", ...Array.from({ length: 9 }, (_, i) => `wii/working/${String(i + 1).padStart(2, "0")}.png`)]
       .forEach((f) => { const img = new Image(); img.src = `assets/cursors/${f}`; bootCursorImgs.push(img); });
   };
   const clamp01 = (x) => Math.min(1, Math.max(0, x));

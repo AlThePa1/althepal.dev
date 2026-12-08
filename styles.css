@@ -6,13 +6,16 @@
   --glass: 110, 170, 230;          /* window color, changed in Personalize */
   --tb-h: 40px;                    /* Vista's 30px taskbar, scaled up ~35% (phones: 44px, below) */
   --ui: "Segoe UI", "Segoe UI Variable", Tahoma, system-ui, sans-serif;
-  /* Windows 7 / Vista cursor set (assets/cursors, public domain). PNGs decoded from the pack's
-     .cur/.ani files; the numbers are each file's own hotspot. Keywords are the fallback. */
-  --cur-arrow: url("assets/cursors/arrow.png") 0 0, default;
-  --cur-link: url("assets/cursors/link.png") 5 0, pointer;
+  /* Wii cursor set by Cursor Mania (assets/cursors/wii, personal non-commercial use), the tilted "ccw" hands: PNGs
+     decoded from the pack's .cur/.ani files, at each file's own hotspot (the disc hand's frames use the pointer's 8,2:
+     the hand is drawn in the same place, so it doesn't jump). The pack has no text cursor, so that one stays the
+     Vista I-beam (assets/cursors, public domain). Keywords are the fallback. */
+  --cur-arrow: url("assets/cursors/wii/pointer.png") 8 2, default;
+  --cur-link: url("assets/cursors/wii/link.png") 8 2, pointer;     /* the blue-glow hand, as on a Wii button */
   --cur-text: url("assets/cursors/text.png") 15 16, text;
-  --cur-move: url("assets/cursors/move.png") 15 15, move;
-  --cur-busy: url("assets/cursors/busy.png") 16 16, wait;   /* first frame of busy.ani */
+  --cur-open: url("assets/cursors/wii/open.png") 7 3, grab;        /* over something that can be dragged */
+  --cur-move: url("assets/cursors/wii/grab.png") 9 11, grabbing;   /* dragging it */
+  --cur-busy: url("assets/cursors/wii/busy/01.png") 5 5, wait;     /* first frame of the loading ring (wii-busy-cursor) */
   /* The full-screen layers (power-on, boot, logon, desktop, off) are absolutely positioned at the visible viewport's
      size rather than position: fixed. iOS Safari fills its status-bar and toolbar strips with the colour of any
      fixed full-screen layer, and only samples that colour before the first tap, so the black power-on screen
@@ -220,55 +223,59 @@ html { cursor: var(--cur-arrow); }
   color: #fff; font: 400 1em/1 var(--ui);
   text-shadow: 0 0 1px rgba(255,255,255,.4);
 }
-/* Between the loader and the orb: the mouse pointer appears, briefly gains the blue "working in background"
-   ring, then disappears before the orb. On mouse devices this is the REAL cursor, wherever the mouse is: the
-   boot surface switches cursor roles (arrow → working → none), so it shows up where the user left it and moves
-   normally. working/01–18.png are the 18 frames of the supplied "Vista (Working).ani" (32×32, 32-bit alpha, decoded
-   unchanged; 2 jiffies each, no seq chunk → 0.6 s loop; working.png is the same frames as a 576×32 strip), cycled
-   with a stepped cursor animation. Hotspots are the files' own (arrow 0,0 · working 0,8: same arrow tip), so the
-   pointer doesn't jump when the ring appears. Touch screens have no cursor, so there the same arrow → ring is
-   drawn as .boot-pointer near the centre (32 px, hotspot on the centre) to keep the sequence. */
+/* Between the loader and the orb: the Wii hand appears, briefly holds the spinning disc ("working in background"),
+   then disappears before the orb. On mouse devices this is the REAL cursor, wherever the mouse is: the boot surface
+   switches cursor roles (arrow → working → none), so it shows up where the user left it and moves normally.
+   wii/working/01–09.png are the 9 frames of the pack's wii-loading-cd-ccw.ani (32×32, 3 jiffies each → 0.45 s loop;
+   wii/working.png is the same frames as a 288×32 strip), cycled with a stepped cursor animation. The hand sits where
+   the plain pointer's does, so both use hotspot 8,2 and it doesn't jump when the disc appears. Touch screens have no
+   cursor, so there the same pointer → disc is drawn as .boot-pointer at the centre to keep the sequence. */
 .boot-pointer {
   position: absolute; left: 50%; top: 50%; width: 32px; height: 32px;
   display: none; pointer-events: none;
-  background: url("assets/cursors/arrow.png") 0 0 / 32px 32px no-repeat;   /* native size; smooth if the page is zoomed */
+  margin: -2px 0 0 -8px;                    /* the pointer's hotspot (8,2) on the centre */
+  background: url("assets/cursors/wii/pointer.png") 0 0 / 32px 32px no-repeat;   /* native size; smooth if the page is zoomed */
 }
 @media not all and (pointer: fine) {
   #bootscreen[data-pointer="arrow"] .boot-pointer { display: block; }
   #bootscreen[data-pointer="busy"] .boot-pointer {
-    display: block; margin-top: -8px;
-    background: url("assets/cursors/working.png") 0 0 / 576px 32px no-repeat;
-    animation: boot-working .6s steps(18) infinite;
+    display: block;
+    background: url("assets/cursors/wii/working.png") 0 0 / 288px 32px no-repeat;
+    animation: boot-working .45s steps(9) infinite;
   }
 }
-@keyframes boot-working { to { background-position-x: -576px; } }
+@keyframes boot-working { to { background-position-x: -288px; } }
 @media (pointer: fine) {
   #bootscreen[data-pointer="arrow"] { cursor: var(--cur-arrow); }
   #bootscreen[data-pointer="busy"] {
-    cursor: url("assets/cursors/working/01.png") 0 8, progress;
-    animation: boot-working-cursor .6s step-end infinite;
+    cursor: url("assets/cursors/wii/working/01.png") 8 2, progress;
+    animation: boot-working-cursor .45s step-end infinite;
   }
 }
 @keyframes boot-working-cursor {
-  0% { cursor: url("assets/cursors/working/01.png") 0 8, progress; }
-  5.556% { cursor: url("assets/cursors/working/02.png") 0 8, progress; }
-  11.111% { cursor: url("assets/cursors/working/03.png") 0 8, progress; }
-  16.667% { cursor: url("assets/cursors/working/04.png") 0 8, progress; }
-  22.222% { cursor: url("assets/cursors/working/05.png") 0 8, progress; }
-  27.778% { cursor: url("assets/cursors/working/06.png") 0 8, progress; }
-  33.333% { cursor: url("assets/cursors/working/07.png") 0 8, progress; }
-  38.889% { cursor: url("assets/cursors/working/08.png") 0 8, progress; }
-  44.444% { cursor: url("assets/cursors/working/09.png") 0 8, progress; }
-  50% { cursor: url("assets/cursors/working/10.png") 0 8, progress; }
-  55.556% { cursor: url("assets/cursors/working/11.png") 0 8, progress; }
-  61.111% { cursor: url("assets/cursors/working/12.png") 0 8, progress; }
-  66.667% { cursor: url("assets/cursors/working/13.png") 0 8, progress; }
-  72.222% { cursor: url("assets/cursors/working/14.png") 0 8, progress; }
-  77.778% { cursor: url("assets/cursors/working/15.png") 0 8, progress; }
-  83.333% { cursor: url("assets/cursors/working/16.png") 0 8, progress; }
-  88.889% { cursor: url("assets/cursors/working/17.png") 0 8, progress; }
-  94.444% { cursor: url("assets/cursors/working/18.png") 0 8, progress; }
+  0% { cursor: url("assets/cursors/wii/working/01.png") 8 2, progress; }
+  11.111% { cursor: url("assets/cursors/wii/working/02.png") 8 2, progress; }
+  22.222% { cursor: url("assets/cursors/wii/working/03.png") 8 2, progress; }
+  33.333% { cursor: url("assets/cursors/wii/working/04.png") 8 2, progress; }
+  44.444% { cursor: url("assets/cursors/wii/working/05.png") 8 2, progress; }
+  55.556% { cursor: url("assets/cursors/wii/working/06.png") 8 2, progress; }
+  66.667% { cursor: url("assets/cursors/wii/working/07.png") 8 2, progress; }
+  77.778% { cursor: url("assets/cursors/wii/working/08.png") 8 2, progress; }
+  88.889% { cursor: url("assets/cursors/wii/working/09.png") 8 2, progress; }
 }
+@keyframes wii-busy-cursor {
+  0% { cursor: url("assets/cursors/wii/busy/01.png") 5 5, wait; }
+  10% { cursor: url("assets/cursors/wii/busy/02.png") 5 5, wait; }
+  20% { cursor: url("assets/cursors/wii/busy/03.png") 5 5, wait; }
+  30% { cursor: url("assets/cursors/wii/busy/04.png") 5 5, wait; }
+  40% { cursor: url("assets/cursors/wii/busy/05.png") 5 5, wait; }
+  50% { cursor: url("assets/cursors/wii/busy/06.png") 5 5, wait; }
+  60% { cursor: url("assets/cursors/wii/busy/07.png") 5 5, wait; }
+  70% { cursor: url("assets/cursors/wii/busy/08.png") 5 5, wait; }
+  80% { cursor: url("assets/cursors/wii/busy/09.png") 5 5, wait; }
+  90% { cursor: url("assets/cursors/wii/busy/10.png") 5 5, wait; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .boot-cluster { animation: none; left: calc(50% - var(--cw) / 2); transform: none; }
   #bootscreen[data-pointer="busy"] .boot-pointer { animation: none; }
@@ -298,6 +305,10 @@ html { cursor: var(--cur-arrow); }
 /* "Shutting down…" phase: busy cursor over the whole logon screen. During "Welcome" the ring beside the word is the
    only busy indicator, so the pointer stays the plain arrow (no second, duplicate ring following the mouse). */
 #logon[data-state="off"], #logon[data-state="off"] * { cursor: var(--cur-busy); }
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  #logon[data-state="off"] { animation: wii-busy-cursor .667s step-end infinite; }
+  #logon[data-state="off"] * { cursor: inherit; }
+}
 #logon[data-state="welcome"], #logon[data-state="welcome"] * { cursor: var(--cur-arrow); }
 /* "Welcome": nothing but the animated ring + the word, one row centred over the wallpaper (tile, name, password,
    arrow and footer all hidden; visibility keeps the footer's height so the wallpaper framing doesn't shift). */
@@ -745,9 +756,9 @@ html { cursor: var(--cur-arrow); }
 /* Transparency off (Personalize): the same shapes, opaque. */
 .no-glass .hub-id { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, #7fbfe0 0%, #3f8fbf 47%, #23709f 53%, #3a8cbc 100%); }
 .no-glass .wmp-pill { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, #a9dcf2 0%, #6fb8dc 47%, #3f93c4 53%, #5fb6dd 100%); }
-/* Launching a stock entry: Vista's "working in background" pointer for a moment (frames from styles above). */
+/* Launching a stock entry: the "working in background" disc hand for a moment (frames from styles above). */
 @media (pointer: fine) {
-  #desktop[data-busy] { animation: boot-working-cursor .6s step-end infinite; }
+  #desktop[data-busy] { cursor: url("assets/cursors/wii/working/01.png") 8 2, progress; animation: boot-working-cursor .45s step-end infinite; }
   #desktop[data-busy] * { cursor: inherit !important; }
 }
 
@@ -785,7 +796,9 @@ html { cursor: var(--cur-arrow); }
   height: 30px; display: flex; align-items: center; gap: 6px; padding-left: 1px;
   color: #000; cursor: var(--cur-arrow); touch-action: none;
 }
-/* while a title bar is held (makeDraggable captures the pointer), show the move cursor */
+/* a window's title bar shows the open hand (it can be dragged), the closed fist while it's held (makeDraggable
+   captures the pointer) */
+.window:not(.maximized) .titlebar { cursor: var(--cur-open); }
 .window:not(.maximized) .titlebar:active:not(:has(button:active)) { cursor: var(--cur-move); }
 .titlebar > .ico { width: 16px; height: 16px; }
 .tb-title {
