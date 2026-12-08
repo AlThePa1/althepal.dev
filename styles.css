@@ -1555,6 +1555,9 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
   .hub-grid .desk-icon { flex-basis: 78px; padding: 4px 2px; font-size: 13px; line-height: 17px; }
   /* phones: a light colour lift for the softer background clips (WALLPAPERS `sat` in script.js) */
   .wp-video.lift { filter: saturate(var(--wp-sat, 1)); }
+  /* phones show only a slice of a wide clip: each one picks which (WALLPAPERS `phoneX` in script.js) */
+  .wallpaper { background-position: var(--wp-x, center) center; }
+  .wp-video { object-position: var(--wp-x, center) center; }
   /* the media controls sit lower, nearer the taskbar, than on a PC */
   .wmp-pill { margin-bottom: calc(clamp(26px, 4.5vh, 44px) - 12px); }
   .quicklaunch { display: none; }

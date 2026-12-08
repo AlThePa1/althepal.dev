@@ -1251,10 +1251,15 @@
   // still frame. To add one, drop in the files and list it here. `sat` gives a clip a light colour lift on phones only
   // (styles.css, .wp-video.lift), where these softer clips looked flat next to the vivid landscape. `top` is the colour
   // along the clip's top edge: the desktop's own background colour, which iOS Safari uses for any strip it tints.
+  // `phoneX` is where a clip is anchored on phone-width screens (object-position x), which only show a slice of it.
+  // Only the island clip is in use; the older ones' files are still in assets/backgrounds, to bring back here.
   const WALLPAPERS = [
-    { id: "landscape", loop: true, top: "#0a48a0" },  // "Frutiger Aero Landscape 2009" by whitekraw (Wallpaper Engine), seamless 14.4 s
-    { id: "lounge", sat: 1.15, top: "#6a93ba" }, // "Lucid Skies | Frutiger Aero Ambience" by Dreamfibre (YouTube), 0:55–1:53
-    { id: "tomorrow", sat: 1.08, top: "#55c2e8" }, // "Tomorrow Awaits | Frutiger Aero Ambience" by Dreamfibre (YouTube), 53:50–54:49
+    // "ISLAND: 2006 Aero Ambience | Wii Menu Beach Channel" by Focusyn Audio (YouTube), 53:24–54:24, its end
+    // crossfaded into its start for a seamless 58.5 s loop; phones show the beach on its left
+    { id: "island", loop: true, top: "#2f42f4", phoneX: "left" },
+    // { id: "landscape", loop: true, top: "#0a48a0" },  // "Frutiger Aero Landscape 2009" by whitekraw (Wallpaper Engine), seamless 14.4 s
+    // { id: "lounge", sat: 1.15, top: "#6a93ba" }, // "Lucid Skies | Frutiger Aero Ambience" by Dreamfibre (YouTube), 0:55–1:53
+    // { id: "tomorrow", sat: 1.08, top: "#55c2e8" }, // "Tomorrow Awaits | Frutiger Aero Ambience" by Dreamfibre (YouTube), 53:50–54:49
   ];
   const WP_TURN = 58, WP_FADE = 1.6, WP_PRELOAD = 10;   // seconds: a loop's turn, the crossfade, head start for the next
   const wallEl = $("#wallpaper"), wpDesk = $("#desktop");
@@ -1263,6 +1268,7 @@
   let wpTop = WALLPAPERS[0].top;
   const wpShow = (w) => {
     wallEl.style.backgroundImage = wpPoster(w);
+    wallEl.style.setProperty("--wp-x", w.phoneX || "center");
     if (w.top) { wpTop = w.top; wpDesk.style.setProperty("--wp-top", w.top); }
     syncPageColor();
   };
@@ -1305,6 +1311,7 @@
     let front = vids[0], back = vids[1], queued = null, fading = false, shown = 0, lastT = 0;
     const load = (v, w) => {
       v.loop = !!w.loop || WALLPAPERS.length === 1; v.preload = "auto"; v.src = wpFile(w, tier); v.load();
+      v.style.setProperty("--wp-x", w.phoneX || "center");
       v.classList.toggle("lift", !!w.sat); if (w.sat) v.style.setProperty("--wp-sat", w.sat);
     };
     const play = (v) => { if (!wpDesk.hidden) v.play().catch(() => {}); };
