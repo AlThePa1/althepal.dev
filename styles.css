@@ -1585,7 +1585,7 @@ a.vx-item, a.vx-row { color: inherit; text-decoration: none; cursor: var(--cur-a
    loads or with reduced motion. (The upright test is also in script.js, `upright`.) */
 @media (max-width: 700px) and (orientation: portrait) {
   .wallpaper.tall { background: linear-gradient(var(--wp-sky1), var(--wp-sky2)) !important; }
-  .wallpaper.tall::before, .wallpaper.tall .wp-video {
+  .wallpaper.tall::before, .wallpaper .wp-video.tall {
     inset: auto auto calc(var(--under) - 40px) 0; width: 100%; height: auto; aspect-ratio: 1080 / 2920;
     -webkit-mask-image: linear-gradient(transparent, #000 4%);
             mask-image: linear-gradient(transparent, #000 4%);

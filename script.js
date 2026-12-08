@@ -1255,15 +1255,14 @@
   // `phone` means the clip has its own cut for upright phones, desktop-<id>-phone-{720,1080}.mp4 and -phone-poster.jpg:
   // a tall slice of it with more of its own sky (and moving clouds) built on above, sat at the foot of the screen
   // (styles.css, .wallpaper.tall); `sky` is a gradient behind it, for any gap above on an unusually tall screen.
-  // Only the island clip is in use; the older ones' files are still in assets/backgrounds, to bring back here.
   const WALLPAPERS = [
     // "ISLAND: 2006 Aero Ambience | Wii Menu Beach Channel" by Focusyn Audio (YouTube), 53:24–54:24, its end
     // crossfaded into its start for a seamless 58.5 s loop. Its phone cut is the beach on its left third, with clouds
     // matted from the clip's clear sky (25 s out of step, scaled up 2.1×) stacked above it and feathered in.
     { id: "island", loop: true, top: "#1e39d8", phone: true, sky: ["#1e39d8", "#2645fd"] },
-    // { id: "landscape", loop: true, top: "#0a48a0" },  // "Frutiger Aero Landscape 2009" by whitekraw (Wallpaper Engine), seamless 14.4 s
-    // { id: "lounge", sat: 1.15, top: "#6a93ba" }, // "Lucid Skies | Frutiger Aero Ambience" by Dreamfibre (YouTube), 0:55–1:53
-    // { id: "tomorrow", sat: 1.08, top: "#55c2e8" }, // "Tomorrow Awaits | Frutiger Aero Ambience" by Dreamfibre (YouTube), 53:50–54:49
+    { id: "landscape", loop: true, top: "#0a48a0" },  // "Frutiger Aero Landscape 2009" by whitekraw (Wallpaper Engine), seamless 14.4 s
+    { id: "lounge", sat: 1.15, top: "#6a93ba" }, // "Lucid Skies | Frutiger Aero Ambience" by Dreamfibre (YouTube), 0:55–1:53
+    { id: "tomorrow", sat: 1.08, top: "#55c2e8" }, // "Tomorrow Awaits | Frutiger Aero Ambience" by Dreamfibre (YouTube), 53:50–54:49
   ];
   const WP_TURN = 58, WP_FADE = 1.6, WP_PRELOAD = 10;   // seconds: a loop's turn, the crossfade, head start for the next
   const wallEl = $("#wallpaper"), wpDesk = $("#desktop");
@@ -1322,6 +1321,7 @@
     const load = (v, w) => {
       v.loop = !!w.loop || WALLPAPERS.length === 1; v.preload = "auto"; v.src = wpFile(w, tier); v.load();
       v.style.setProperty("--wp-x", w.phoneX || "center");
+      v.classList.toggle("tall", !!w.phone);   // each video keeps its own layout through a crossfade
       v.classList.toggle("lift", !!w.sat); if (w.sat) v.style.setProperty("--wp-sat", w.sat);
     };
     const play = (v) => { if (!wpDesk.hidden) v.play().catch(() => {}); };
