@@ -1252,11 +1252,13 @@
   // (styles.css, .wp-video.lift), where these softer clips looked flat next to the vivid landscape. `top` is the colour
   // along the clip's top edge: the desktop's own background colour, which iOS Safari uses for any strip it tints.
   // `phoneX` is where a clip is anchored on phone-width screens (object-position x), which only show a slice of it.
+  // `phoneZoom` instead shows it at that many screen widths on an upright phone, sat at the bottom, with `sky` (top and
+  // bottom colours of a gradient) carrying its sky on up the screen, the clip's top edge fading into it (styles.css).
   // Only the island clip is in use; the older ones' files are still in assets/backgrounds, to bring back here.
   const WALLPAPERS = [
     // "ISLAND: 2006 Aero Ambience | Wii Menu Beach Channel" by Focusyn Audio (YouTube), 53:24–54:24, its end
-    // crossfaded into its start for a seamless 58.5 s loop; phones show the beach on its left
-    { id: "island", loop: true, top: "#2f42f4", phoneX: "left" },
+    // crossfaded into its start for a seamless 58.5 s loop; phones show the beach on its left, at 3 screen widths
+    { id: "island", loop: true, top: "#1e37ca", phoneX: "left", phoneZoom: 3, sky: ["#1e37ca", "#2645fd"] },
     // { id: "landscape", loop: true, top: "#0a48a0" },  // "Frutiger Aero Landscape 2009" by whitekraw (Wallpaper Engine), seamless 14.4 s
     // { id: "lounge", sat: 1.15, top: "#6a93ba" }, // "Lucid Skies | Frutiger Aero Ambience" by Dreamfibre (YouTube), 0:55–1:53
     // { id: "tomorrow", sat: 1.08, top: "#55c2e8" }, // "Tomorrow Awaits | Frutiger Aero Ambience" by Dreamfibre (YouTube), 53:50–54:49
@@ -1269,6 +1271,12 @@
   const wpShow = (w) => {
     wallEl.style.backgroundImage = wpPoster(w);
     wallEl.style.setProperty("--wp-x", w.phoneX || "center");
+    wallEl.style.setProperty("--wp-poster", wpPoster(w));
+    wallEl.classList.toggle("zoom", !!w.phoneZoom);
+    if (w.phoneZoom) {
+      wallEl.style.setProperty("--wp-zoom", w.phoneZoom);
+      wallEl.style.setProperty("--wp-sky1", w.sky[0]); wallEl.style.setProperty("--wp-sky2", w.sky[1]);
+    }
     if (w.top) { wpTop = w.top; wpDesk.style.setProperty("--wp-top", w.top); }
     syncPageColor();
   };
